@@ -1,0 +1,617 @@
+/*
+  Motion: every animation of the app, on top of the other stylesheets.
+
+  Those stylesheets are always the end state: what you see when nothing animates. This file only
+  adds the way there, so a browser or a person without it gets the same page, at once:
+  - only with (prefers-reduced-motion: no-preference), and never in lite mode (<html data-lite>,
+    index.html: a weak device). Less motion asked for: a plain fade at most, where something
+    appearing or going could otherwise be missed (a page, a dialog, the undo bar, an instruction
+    over the camera, an alert); nothing moves, turns or grows;
+  - keyframe animations, not @starting-style: they play when an element is added or shown, in
+    every browser this app supports (Safari 15.4, Chrome 105, Firefox 110). Newer features are
+    behind @supports (the unfolding panels); without them the change is at once, or a fade;
+  - an animation that does not run leaves nothing hidden: no element waits at opacity 0 for an
+    animation (`backwards` only holds the first frame while a delay runs);
+  - transform and opacity only, except where noted (the upload panel, a list row closing up, the
+    glow of a card a scan is dragged onto): those never run over the camera, where every frame counts;
+  - something that leaves (data-leaving, set by utils/motion.js) is inert at once; it is removed
+    when its animation ends, or at once when none runs.
+
+  Lengths: --motion-fast (120ms), --motion-base (200ms), --motion-slow (320ms), index.css.
+  Curve: --ease-out (things arriving and answering a touch). Under 350ms: the app is a tool.
+  Each rule starts with :root:not([data-lite]) for lite mode; written out, not nested (CSS
+  nesting is newer than Safari 15.4).
+*/
+
+/* ---------- the moves ---------- */
+
+/* The empty Scans tab's doodle (EmptyRoomDoodle.jsx); used below, under full motion only. */
+@keyframes doodle-scan {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes doodle-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg) translateX(1px);
+  }
+}
+
+@keyframes doodle-twinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Comes up a few pixels while it fades in (--motion-rise, 6px by default). */
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-rise, 6px));
+  }
+}
+
+@keyframes motion-sink-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--motion-rise, 6px));
+  }
+}
+
+/* Grows out of its transform-origin (a menu out of its button, a card out of the middle). */
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes motion-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* An icon swapped for another (full screen ↔ exit full screen). */
+@keyframes motion-swap-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The sun and the moon turn into place. */
+@keyframes motion-turn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.8);
+  }
+}
+
+/* Once, when something becomes ready or chosen: a small swell and back. */
+@keyframes motion-swell {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes motion-dot-swell {
+  40% {
+    transform: scale(1.8);
+  }
+}
+
+/* A number that changed (the frame count over the camera): brightens from half. */
+@keyframes motion-tick {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* The recording dot breathes. */
+@keyframes motion-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* A soft light along a progress bar that is working. */
+@keyframes motion-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* A panel unfolding (a grid row from 0fr to its height) and folding away. */
+@keyframes motion-unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes motion-fold {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* A row of a one-column list closing up (its height is measured first: --motion-height). */
+@keyframes motion-close-up {
+  from {
+    height: var(--motion-height);
+  }
+  to {
+    height: 0;
+    min-height: 0;
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* The new theme shows through a circle that grows from the switch (utils/theme.js sets where). */
+@keyframes motion-theme-circle {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* ---------- full motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ----- a page coming in (Layout.jsx: after a link, not on arrival) ----- */
+  :root:not([data-lite]) .page-enter {
+    --motion-rise: 4px;
+    animation: motion-rise-in var(--motion-base) var(--ease-out);
+  }
+
+  /* ----- press feedback: a control shrinks a little under the finger ----- */
+  :root:not([data-lite]) .button:active:not(:disabled):not([aria-disabled="true"]),
+  :root:not([data-lite]) .nav a:active,
+  :root:not([data-lite]) .mode-switch button:active,
+  :root:not([data-lite]) .change-rename:active,
+  :root:not([data-lite]) .twin-filter:active {
+    transform: scale(0.97);
+  }
+  :root:not([data-lite]) .undo-button:active,
+  :root:not([data-lite]) .undo-close:active,
+  :root:not([data-lite]) .viewer-tool:active,
+  :root:not([data-lite]) .view-button:active,
+  :root:not([data-lite]) .overview-button:active,
+  :root:not([data-lite]) .photo-bar button:active {
+    transform: scale(0.96);
+  }
+  :root:not([data-lite]) .help-button:active,
+  :root:not([data-lite]) .help-close:active,
+  :root:not([data-lite]) .walk-pad button:active {
+    transform: scale(0.94);
+  }
+  :root:not([data-lite]) .theme-toggle:active,
+  :root:not([data-lite]) .download-icon:active,
+  :root:not([data-lite]) .scan-import-dismiss:active {
+    transform: scale(0.92);
+  }
+  :root:not([data-lite]) .change-item:active {
+    transform: scale(0.99);
+  }
+  :root:not([data-lite]) .photo-thumb:active {
+    transform: scale(0.95);
+  }
+  :root:not([data-lite]) .icon-button:active {
+    transform: scale(0.92);
+  }
+  @supports selector(:has(a)) {
+    :root:not([data-lite]) .scan-card:has(.scan-card-link:active),
+    :root:not([data-lite]) .scan-card:has(.scan-card-select:active) {
+      transform: scale(0.99);
+    }
+  }
+
+  /* ----- switches and toggles ----- */
+  /* The chosen option's pill slides (utils/motion.js); the icons that change with a toggle swap
+     in (they get the class .swap-in once toggled, not when the page opens). */
+  :root:not([data-lite]) .swap-in {
+    animation: motion-swap-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .theme-toggle .swap-in {
+    animation: motion-turn-in var(--motion-slow) var(--ease-out);
+  }
+  /* Photos on: the camera's lens fills in. */
+  :root:not([data-lite]) .photos-toggle circle {
+    transition: fill-opacity var(--motion-base) var(--ease-out);
+  }
+  /* The light/dark change (utils/theme.js), where the browser has View Transitions. */
+  .theme-switching::view-transition-old(root),
+  .theme-switching::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  .theme-switching::view-transition-new(root) {
+    animation: motion-theme-circle 400ms var(--ease-out);
+  }
+
+  /* ----- the "?" tutorial (HelpButton.jsx): native <dialog>, fallback and AR (contained) ----- */
+  /* The backdrop fades in while the card grows from 96%; closing is the same backwards, faster.
+     Plays when the dialog is shown (display none → flex). */
+  :root:not([data-lite]) .help-layer {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .help-card {
+    animation: motion-pop-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .help-layer[data-leaving] {
+    animation: motion-fade-out var(--motion-fast) var(--ease-out) forwards;
+  }
+  :root:not([data-lite]) .help-layer[data-leaving] .help-card {
+    animation: motion-pop-out var(--motion-fast) var(--ease-out) forwards;
+  }
+
+  /* ----- the header's menu on a phone (MobileMenu.jsx) ----- */
+  /* The page dims while the sheet comes down a little from under the header; closing is the same
+     backwards, faster. The menu button's two lines turn into a cross and back. */
+  :root:not([data-lite]) .menu-layer {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .menu-sheet {
+    --motion-rise: -12px;
+    animation: motion-rise-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .menu-layer[data-leaving] {
+    animation: motion-fade-out var(--motion-fast) var(--ease-out) forwards;
+  }
+  :root:not([data-lite]) .menu-layer[data-leaving] .menu-sheet {
+    animation: motion-sink-out var(--motion-fast) var(--ease-out) forwards;
+  }
+  :root:not([data-lite]) .menu-line {
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+
+  /* ----- menus, questions, messages ----- */
+  /* The download menu grows out of its button (top right) and shrinks back into it. */
+  :root:not([data-lite]) .download-popover {
+    animation: motion-pop-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .download-popover[data-leaving] {
+    animation: motion-pop-out var(--motion-fast) var(--ease-out) forwards;
+  }
+  /* "Delete … for good?" takes the Delete button's place; an error or alert. */
+  /* "Loading scans…", "Checking what this device supports…": fade in, so a quick answer that
+     replaces them does not flash. */
+  :root:not([data-lite]) p.muted[role="status"] {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .delete-scan-confirm,
+  :root:not([data-lite]) .scan-card-rename,
+  :root:not([data-lite]) [role="alert"]:not(.sr-only) {
+    animation: motion-rise-in var(--motion-base) var(--ease-out);
+  }
+  /* The selection bar slides up from the screen's bottom edge while scans are chosen, and back
+     down when the choosing ends (SelectionBar.jsx). */
+  :root:not([data-lite]) .selection-bar {
+    --motion-rise: calc(100% + var(--spacing-16));
+    animation: motion-rise-in var(--motion-slow) var(--ease-out);
+  }
+  :root:not([data-lite]) .selection-bar[data-leaving] {
+    animation: motion-sink-out var(--motion-base) var(--ease-out) forwards;
+  }
+  /* "Deleted … Undo" comes up from the screen's edge (a toast) and goes back down. */
+  :root:not([data-lite]) .undo-bar {
+    --motion-rise: 100%;
+    animation: motion-rise-in var(--motion-slow) var(--ease-out);
+  }
+  :root:not([data-lite]) .undo-bar[data-leaving] {
+    animation: motion-sink-out var(--motion-base) var(--ease-out) forwards;
+  }
+  :root:not([data-lite]) .scan-progress-processing .scan-progress-fill {
+    position: relative;
+    overflow: hidden;
+  }
+  /* A sheen passes over the bar of a scan in progress three times (under 5 s, WCAG 2.2.2), and
+     again when its step changes (ScanCard.jsx keys it by the step): a sign of life that stops. */
+  :root:not([data-lite]) .scan-progress-sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: translateX(-100%); /* out of sight where the animation does not run, and after it */
+    animation: motion-sheen 1.6s linear 3;
+  }
+
+  /* ----- the upload panel on My scans (UploadScan.jsx) ----- */
+  /* Each new step fades in; the panel fades in and out (unfolds, below, where it can). */
+  :root:not([data-lite]) .scan-import-panel {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .reveal {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .reveal[data-leaving] {
+    animation: motion-fade-out var(--motion-fast) var(--ease-out) forwards;
+  }
+  /* A .zip over the list: the dashed outline closes in on it. */
+  :root:not([data-lite]) .scan-list-page {
+    transition:
+      outline-color 150ms ease,
+      outline-offset var(--motion-base) var(--ease-out);
+  }
+
+  /* ----- My scans: the cards ----- */
+  /* They rise into place one after another when the list arrives (and when the view changes): a
+     40ms step, at most 8 steps, so even a long list is complete within ~600ms. --n is the
+     card's place. A card added later (an upload, Undo) rises in on its own. Only while it arrives
+     (data-arriving, ScanCard.jsx): a card that a new order moves is taken out of the page and put
+     back by React, which would play an animation that stays on it again, from opacity 0. */
+  :root:not([data-lite]) .scan-grid > :nth-child(2) { --n: 1; }
+  :root:not([data-lite]) .scan-grid > :nth-child(3) { --n: 2; }
+  :root:not([data-lite]) .scan-grid > :nth-child(4) { --n: 3; }
+  :root:not([data-lite]) .scan-grid > :nth-child(5) { --n: 4; }
+  :root:not([data-lite]) .scan-grid > :nth-child(6) { --n: 5; }
+  :root:not([data-lite]) .scan-grid > :nth-child(7) { --n: 6; }
+  :root:not([data-lite]) .scan-grid > :nth-child(8) { --n: 7; }
+  :root:not([data-lite]) .scan-grid > :nth-child(n + 9) { --n: 8; }
+  :root:not([data-lite]) .scan-grid > .scan-card[data-arriving] {
+    --motion-rise: 8px;
+    /* "backwards": invisible during its delay, instead of showing and then jumping back to 0 */
+    animation: motion-rise-in 300ms var(--ease-out) backwards;
+    animation-delay: calc(var(--n, 0) * 40ms);
+  }
+  /* No scans yet (EmptyRoomDoodle.jsx): the doodle rises in; the phone's scan pulses outwards,
+     slowly, and the dust bunnies sway. Slow and small: it is decoration, not news. */
+  :root:not([data-lite]) .no-scans .doodle {
+    animation: motion-rise-in 300ms var(--ease-out) backwards;
+  }
+  /* Each plays a little under 5 s (WCAG 2.2.2: no motion without end, decoration too) and stops
+     where the drawing is at rest: the arcs lit, the bunnies upright, the sparkle bright. */
+  :root:not([data-lite]) .doodle-scan path {
+    animation: doodle-scan 3.2s ease-in-out 1.4; /* ends at 40%: opacity 1 */
+  }
+  :root:not([data-lite]) .doodle-scan path:nth-child(2) {
+    animation-delay: 0.25s;
+  }
+  :root:not([data-lite]) .doodle-scan path:nth-child(3) {
+    animation-delay: 0.5s;
+  }
+  :root:not([data-lite]) .doodle-bunny {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: doodle-sway 4s ease-in-out 1.25; /* ends at 25%: upright */
+  }
+  :root:not([data-lite]) .doodle-bunny-small {
+    animation-delay: -1.5s;
+  }
+  :root:not([data-lite]) .doodle-sparkle {
+    animation: doodle-twinkle 2.6s ease-in-out 1.5; /* ends at 50%: bright */
+  }
+  /* Full ↔ Compact ↔ List: the cards come in again in their new shape (ScanList.jsx). */
+  /* A long press on a card (utils/cardGestures.js): it gives a little while it is held, until the
+     choosing starts. A card dragged with the mouse lifts (a touch bigger), the card it would be
+     dropped on glows in, and let go it glides back to its place. The drag itself follows the
+     mouse with no animation: it is the hand moving it. */
+  :root:not([data-lite]) .scan-card[data-pressing] {
+    scale: 0.98;
+    transition:
+      scale 330ms linear,
+      border-color 330ms linear;
+  }
+  :root:not([data-lite]) .scan-card[data-dragging] {
+    scale: 1.02;
+    transition:
+      scale var(--motion-fast) var(--ease-out),
+      box-shadow var(--motion-fast) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-card[data-settling] {
+    transition:
+      translate var(--motion-slow) var(--ease-out),
+      scale var(--motion-slow) var(--ease-out);
+  }
+  /* The cards make room for a dragged one by sliding into their new order, and slide back when
+     it is put back (data-shift). (A drop itself glides with utils/flip.js, also only with full
+     motion.) The card it would be dropped on glows in; it can be one that made room. */
+  :root:not([data-lite]) .scan-card[data-shift] {
+    transition: translate var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-card[data-drop] {
+    transition:
+      translate var(--motion-base) var(--ease-out),
+      box-shadow var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) ease,
+      border-color var(--motion-fast) ease;
+  }
+  /* A comparison just made swells once where it landed, after coming in, so the eye finds it.
+     As it arrives only, as the rise-in above (:where: a card that leaves still pops out). */
+  :root:not([data-lite]) .scan-grid > .scan-card[data-fresh]:where([data-arriving]) {
+    animation:
+      motion-rise-in 300ms var(--ease-out) backwards,
+      motion-swell var(--motion-slow) var(--ease-out) 300ms;
+  }
+  /* Deleted: the card shrinks away; in the List view its row also closes up. */
+  :root:not([data-lite]) .scan-grid > .scan-card[data-leaving] {
+    animation: motion-pop-out var(--motion-base) var(--ease-out) forwards;
+  }
+  :root:not([data-lite]) .scan-grid-list > .scan-card[data-leaving] {
+    overflow: hidden;
+    animation: motion-close-up var(--motion-slow) var(--ease-out) forwards;
+  }
+
+  /* ----- New scan ----- */
+  /* The chosen way of scanning when another is picked, and the result panel that takes the
+     camera's place. A fade only: these hold the full-screen camera, and a moving (transformed)
+     parent would pull it out of place. The page's own opening is in Scan.css, ModeScale.css and
+     ScanRoom.css (components/newscan/), so the page's general fade-in is left out there. The
+     plain page (a phone, ScanPlain.css) changes at once. */
+  :root:not([data-lite]) .scan-page .scan-mode-page > *,
+  :root:not([data-lite]) .live-panel {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  @supports selector(:has(a)) {
+    :root:not([data-lite]) .page-enter:has(> .scan-page) {
+      animation: none;
+    }
+  }
+
+  /* ----- the scan's page ----- */
+  /* The 3D view fades in from its dark box once the model is there. */
+  :root:not([data-lite]) .viewer-canvas canvas,
+  :root:not([data-lite]) .viewer-loading,
+  :root:not([data-lite]) .look-status,
+  :root:not([data-lite]) .viewer-caption,
+  :root:not([data-lite]) .viewer-help,
+  :root:not([data-lite]) .overview-button {
+    animation: motion-fade-in var(--motion-slow) var(--ease-out);
+  }
+  :root:not([data-lite]) .walk-pad,
+  :root:not([data-lite]) .view-buttons,
+  :root:not([data-lite]) .photo-strip {
+    animation: motion-rise-in var(--motion-base) var(--ease-out);
+  }
+  /* The open photo's thumbnail: its accent frame fades in. */
+  :root:not([data-lite]) .photo-thumb {
+    transition:
+      opacity 150ms ease,
+      box-shadow var(--motion-base) var(--ease-out),
+      transform var(--motion-fast) var(--ease-out);
+  }
+  /* Full screen (by the browser or by CSS): the view settles into its new size. */
+  :root:not([data-lite]) .viewer-canvas.is-full {
+    animation: motion-pop-in var(--motion-base) var(--ease-out);
+  }
+  /* An open photo's bar comes up from the bottom of the view (on a phone: from under it). */
+  :root:not([data-lite]) .photo-bar {
+    animation: motion-photo-bar-in var(--motion-slow) var(--ease-out);
+  }
+  @media (max-width: 600px) {
+    :root:not([data-lite]) .photo-bar {
+      animation-name: motion-rise-in; /* not centred by a transform there (ScanViewer.css) */
+    }
+  }
+  /* The label over a selected marker grows out of the marker below it. */
+  :root:not([data-lite]) .marker-label {
+    transform-origin: 50% 100%;
+    animation: motion-pop-in var(--motion-base) var(--ease-out);
+  }
+  /* The list of changes: the rows come in one after another (30ms apart, at most 8 steps); a
+     chosen row's dot swells once; its pencil fades in next to it. */
+  :root:not([data-lite]) .change-list > li {
+    --motion-rise: 4px;
+    animation: motion-rise-in var(--motion-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--n, 0) * 30ms);
+  }
+  :root:not([data-lite]) .change-list > :nth-child(2) { --n: 1; }
+  :root:not([data-lite]) .change-list > :nth-child(3) { --n: 2; }
+  :root:not([data-lite]) .change-list > :nth-child(4) { --n: 3; }
+  :root:not([data-lite]) .change-list > :nth-child(5) { --n: 4; }
+  :root:not([data-lite]) .change-list > :nth-child(6) { --n: 5; }
+  :root:not([data-lite]) .change-list > :nth-child(7) { --n: 6; }
+  :root:not([data-lite]) .change-list > :nth-child(8) { --n: 7; }
+  :root:not([data-lite]) .change-list > :nth-child(n + 9) { --n: 8; }
+  :root:not([data-lite]) .change-item.selected .change-dot {
+    animation: motion-dot-swell var(--motion-slow) var(--ease-out);
+  }
+  :root:not([data-lite]) .change-rename-trigger,
+  :root:not([data-lite]) .change-edit input,
+  :root:not([data-lite]) .twin-details {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+
+  /* ----- over the camera (components/scan): opacity and transform only, never layout ----- */
+  /* A new instruction rises in (HintPill is keyed by the hint, so each new one is a new element). */
+  :root:not([data-lite]) .scan-pill:not(.compact):not(.scan-starting) {
+    animation: motion-rise-in var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-arrow,
+  :root:not([data-lite]) .scan-starting {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  /* A chip's number changed: it brightens from half (ScanHud keys the text by its value). */
+  :root:not([data-lite]) .scan-chip-value {
+    animation: motion-tick var(--motion-fast) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-rec {
+    animation: motion-breathe 1.6s ease-in-out infinite;
+  }
+  /* The scan has all it needs: Finish swells once ("Finish anyway" became "Finish scan"). */
+  :root:not([data-lite]) .scan-overlay .scan-finish.ready {
+    animation: motion-swell var(--motion-slow) var(--ease-out);
+  }
+}
+
+/* Unfolding, where the browser can animate a grid row's height (Chrome 107, Safari 16, Firefox
+   66; subgrid came in the same versions or later, so it is asked for as the sign). Elsewhere the
+   panel fades (above). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (grid-template-rows: subgrid) {
+    :root:not([data-lite]) .reveal {
+      animation-name: motion-unfold;
+      animation-duration: var(--motion-slow);
+    }
+    :root:not([data-lite]) .reveal[data-leaving] {
+      animation-name: motion-fold;
+      animation-duration: var(--motion-base);
+    }
+    :root:not([data-lite]) .reveal > * {
+      overflow: hidden; /* the content is cut off while the row is lower than it */
+    }
+  }
+}
+
+@keyframes motion-photo-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+/* ---------- less motion asked for: fades only, where a change could be missed ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-lite]) .page-enter,
+  :root:not([data-lite]) .help-layer,
+  :root:not([data-lite]) .undo-bar,
+  :root:not([data-lite]) .selection-bar,
+  :root:not([data-lite]) [role="alert"]:not(.sr-only),
+  :root:not([data-lite]) .scan-pill:not(.compact):not(.scan-starting),
+  :root:not([data-lite]) .photo-bar {
+    animation: motion-fade-in var(--motion-base) ease;
+  }
+  :root:not([data-lite]) .help-layer[data-leaving],
+  :root:not([data-lite]) .undo-bar[data-leaving],
+  :root:not([data-lite]) .selection-bar[data-leaving] {
+    animation: motion-fade-out var(--motion-fast) ease forwards;
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "seminar-room": {
+    "changes": {
+      "moved": 0,
+      "missing": 2,
+      "new": 3
+    },
+    "before": {
+      "frames": 270,
+      "registered": 270,
+      "points": 67186
+    },
+    "after": {
+      "frames": 270,
+      "registered": 270,
+      "points": 70147
+    }
+  },
+  "lecture-hall": {
+    "changes": {
+      "moved": 1,
+      "missing": 1,
+      "new": 2
+    },
+    "before": {
+      "frames": 270,
+      "registered": 270,
+      "points": 52922
+    },
+    "after": {
+      "frames": 270,
+      "registered": 270,
+      "points": 54471
+    }
+  },
+  "student-lounge": {
+    "changes": {
+      "moved": 0,
+      "missing": 0,
+      "new": 0
+    },
+    "before": {
+      "frames": 270,
+      "registered": 270,
+      "points": 82403
+    },
+    "after": {
+      "frames": 270,
+      "registered": 270,
+      "points": 82375
+    }
+  },
+  "event-tent": {
+    "changes": {
+      "moved": 0,
+      "missing": 3,
+      "new": 2
+    },
+    "before": {
+      "frames": 270,
+      "registered": 270,
+      "points": 73908
+    },
+    "after": {
+      "frames": 270,
+      "registered": 270,
+      "points": 77440
+    }
+  }
+}

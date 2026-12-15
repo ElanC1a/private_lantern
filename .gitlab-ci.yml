@@ -1,0 +1,186 @@
+###########################################
+# CONFIGURATION
+###########################################
+stages:
+  - prepare
+  - build
+  - deploy
+
+variables:
+  # helm no longer waits for the pods (see deploy-app): this only bounds applying the manifests.
+  HELM_TIMEOUT: 10m0s
+  # How long deploy-app watches the pods come up (helm/watch-rollout.sh); the job's limit is 1 h.
+  ROLLOUT_WATCH_MINUTES: "45"
+  KUBECTL_VERSION: v1.32.13
+  KUBECTL_SHA256: db2ae479a63f3665d7f704ab18c0d4d4050144237980763221835b7305703c4c
+  #
+  # Generic helm chart from https://gitlab.inf.ethz.ch/ou-ivia/generic-helm-chart
+  HELM_CHART: oci://harbor.ivia.ch/ivia-generic-helm-chart/ivia-generic-helm-chart
+  HELM_CHART_VERSION: 4.10.0
+
+default:
+  tags:
+    - runner-shared
+
+# A newer pipeline on main cancels an older one that is still preparing or building, so merging
+# several MRs in a row deploys once (the newest), instead of queueing one full pipeline each.
+# deploy-app is not interruptible: a helm upgrade cut off halfway blocks the next one.
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+
+###############################
+# SETUP ENVIRONMENT VARIABLES #
+###############################
+
+export-environment:
+  image:
+    name: alpine:3.23
+    entrypoint: [ "bash" ]
+  stage: prepare
+  interruptible: true
+  script:
+    - PROJECT_NAME_SHORTENED=$(echo -n ${CI_PROJECT_NAME} | cut -c 1-30 | tr / - | tr . - | tr _ - | tr '[:upper:]' '[:lower:]' | sed -E 's#-+$##')
+    - |
+      if [ -z "${BASE_URL:-}" ]; then
+        echo "ERROR: BASE_URL is not set. Add it under CI/CD variables (project or group)."
+        exit 1
+      fi
+    - URL_FRONTEND="${PROJECT_NAME_SHORTENED}.${BASE_URL}"
+    - URL_BACKEND="be.${PROJECT_NAME_SHORTENED}.${BASE_URL}"
+    - RELEASE_NAME="${PROJECT_NAME_SHORTENED}"
+    - CI_REGISTRY_IMAGE_RAW="${CI_REGISTRY}/${CI_PROJECT_PATH}"
+    - CI_REGISTRY_IMAGE="$(echo -n ${CI_REGISTRY_IMAGE_RAW} | tr '[:upper:]' '[:lower:]')"
+    - SECRET=$(echo -n "${CI_REGISTRY_USER}:${CI_REGISTRY_PWD}" | base64 -w 0)
+    - echo "CI_REGISTRY_IMAGE=${CI_REGISTRY_IMAGE}" > .env
+    - echo "DOCKER_REGISTRY_AUTH=${DOCKER_REGISTRY_AUTH}" >> .env
+    - echo "RELEASE_NAME=${RELEASE_NAME}" >> .env
+    - echo "URL_FRONTEND=${URL_FRONTEND}" >> .env
+    - echo "URL_BACKEND=${URL_BACKEND}" >> .env
+    - 'echo "Registry image: ${CI_REGISTRY_IMAGE}"'
+    - 'echo "Release name:   ${RELEASE_NAME}"'
+    - 'echo "Frontend URL:   ${URL_FRONTEND}"'
+    - 'echo "Backend URL:    ${URL_BACKEND}"'
+  artifacts:
+    reports:
+      dotenv: .env
+    expire_in: 100 days
+
+
+########################
+# DEFINE TRIGGER RULES #
+########################
+
+.deployment-trigger-rules:
+  rules:
+    - if: >
+        $CI_COMMIT_BRANCH == "main"
+      when: on_success
+
+
+###########################################
+# DOCKERIZE
+###########################################
+
+build:buildah:
+  extends: .deployment-trigger-rules
+  stage: build
+  image:
+    name: quay.io/buildah/stable:latest
+  variables:
+    STORAGE_DRIVER: overlay
+    BUILDAH_FORMAT: docker
+    BUILDAH_LAYERS: "true"
+  parallel:
+    matrix:
+      - APP_LAYER:
+        - frontend
+        - backend
+  tags:
+    - ivialab-student-cluster
+  interruptible: true
+  timeout: 10m
+  retry: 2
+  before_script:
+    - buildah login -u "${CI_REGISTRY_USER}" -p "${CI_REGISTRY_PWD}" "${CI_REGISTRY}"
+  # Tagged with the commit, so deploy-app runs exactly this build (and the pods change, so they
+  # restart); also as latest, for anyone pulling by hand.
+  script:
+    - IMG="${CI_REGISTRY_IMAGE}-${APP_LAYER}:${CI_COMMIT_SHORT_SHA}"
+    - CACHE_REF="${CI_REGISTRY}/ai4good-cache"
+    - >
+      buildah bud
+      --layers
+      --cache-from "${CACHE_REF}"
+      --cache-to "${CACHE_REF}"
+      --file "./Dockerfile"
+      --tag "${IMG}"
+      "./${APP_LAYER}"
+    - buildah push "${IMG}"
+    - buildah tag "${IMG}" "${CI_REGISTRY_IMAGE}-${APP_LAYER}:latest"
+    - buildah push "${CI_REGISTRY_IMAGE}-${APP_LAYER}:latest"
+
+
+###########################################
+# DEPLOY  (generic-helm-chart)
+###########################################
+
+.deploy-template:
+  extends: .deployment-trigger-rules
+  image:
+    name: alpine/helm:3.22.1
+    entrypoint: [ "bash" ]
+  before_script:
+    - mkdir -p "${CI_PROJECT_DIR}/.kube"
+    - echo "${KUBECONFIG_B64}" | base64 -d > "${CI_PROJECT_DIR}/.kube/config"
+    - chmod 600 "${CI_PROJECT_DIR}/.kube/config"
+    - export KUBECONFIG="${CI_PROJECT_DIR}/.kube/config"
+    - |
+      if [ -z "${K8S_NAMESPACE}" ]; then
+        echo "ERROR: K8S_NAMESPACE is not set. Add it under CI/CD variables (project or group)."
+        exit 1
+      fi
+    - echo ${CI_REGISTRY_PWD} | helm registry login -u ${CI_REGISTRY_USER} --password-stdin ${CI_REGISTRY}
+    # kubectl, for watching the pods come up (helm/watch-rollout.sh). Optional: if it cannot be
+    # fetched or its checksum is wrong, the deploy still runs, just without the watching.
+    - |
+      if wget -q -O /tmp/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+        && echo "${KUBECTL_SHA256}  /tmp/kubectl" | sha256sum -c - >/dev/null; then
+        install -m 755 /tmp/kubectl /usr/local/bin/kubectl
+      else
+        echo "Could not fetch kubectl ${KUBECTL_VERSION}: deploying without watching the pods."
+      fi
+
+# Applies the new version without waiting for it (no --atomic, no --wait): Kubernetes then starts
+# the pods for as long as that takes on a busy cluster (moving the volume, pulling the image),
+# instead of helm undoing everything at its timeout. helm/watch-rollout.sh then shows the pods
+# coming up and fails the job if they are not up within ROLLOUT_WATCH_MINUTES, without undoing
+# anything. One deploy at a time (resource_group): a second one waits for the first.
+deploy-app:
+  extends: .deploy-template
+  stage: deploy
+  resource_group: production
+  script:
+    # A deploy killed while helm worked leaves the release locked; free it if that is long past.
+    - bash helm/unlock-release.sh "${K8S_NAMESPACE}" "${RELEASE_NAME}"
+    - >
+      helm upgrade
+      ${RELEASE_NAME}
+      ${HELM_CHART}
+      --version ${HELM_CHART_VERSION}
+      --namespace "${K8S_NAMESPACE}"
+      --install
+      -f "helm/values.yaml"
+      --timeout "${HELM_TIMEOUT}"
+      --set components.frontend.image.repository="${CI_REGISTRY_IMAGE}-frontend"
+      --set-string components.frontend.image.tag="${CI_COMMIT_SHORT_SHA}"
+      --set components.frontend.ingress.url="${URL_FRONTEND}"
+      --set components.backend.image.repository="${CI_REGISTRY_IMAGE}-backend"
+      --set-string components.backend.image.tag="${CI_COMMIT_SHORT_SHA}"
+      --set components.backend.ingress.url="${URL_BACKEND}"
+      --set components.backend.extraEnv.CORS_ORIGINS="https://${URL_FRONTEND}"
+      --set-string components.backend.extraEnv.ADMIN_TOKEN="${ADMIN_TOKEN}"
+    - bash helm/watch-rollout.sh "${K8S_NAMESPACE}" "${RELEASE_NAME}" "${ROLLOUT_WATCH_MINUTES}"
+  environment:
+    url: https://$URL_FRONTEND
+    name: $CI_PROJECT_NAME/$CI_COMMIT_REF_SLUG

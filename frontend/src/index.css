@@ -1,0 +1,234 @@
+/*
+  Design tokens. Based on frontend/DESIGN.md, with four RoomReset choices on top:
+  - white canvas (DESIGN.md's Parchment is used as the soft fill for tracks, chips, segmented controls)
+  - the system font (San Francisco on Apple devices) instead of ABCfavorit, for the Apple feel
+  - 8px corners on cards and inputs (the maximum DESIGN.md allows), pills for buttons
+  - one accent colour, lantern amber (--color-accent); DESIGN.md has none
+*/
+:root {
+  /* colours */
+  --color-canvas: #ffffff;
+  --color-parchment: #f3f1ed;
+  --color-ink: #181011;
+  --color-charcoal: #222222;
+  --color-dim: #666666;
+  --color-ash: #aaaaaa;
+  --color-bone: #d8d4d4; /* hairlines that only divide: dividers, card edges */
+  /* The edge of something you have to find: a text field's or a select's border, the ring round
+     the chosen option of a segmented control. 3:1 or more on the canvas and on parchment
+     (WCAG 1.4.11): 3.7:1 and 3.3:1. */
+  --color-field-border: #858585;
+  --color-error: #b3261e;
+  --color-on-ink: #ffffff; /* text on an ink-filled button */
+  --color-ink-hover: #3a2f31;
+  /* The one accent colour: lantern amber, for the main action and for what is chosen right now
+     (DESIGN.md is black and white; this is RoomReset's fourth choice on top of it). Yellower than
+     the orange of a "moved" object, so the two are not mistaken for each other. */
+  --color-accent: #f2a900; /* a filled button, the chosen tab */
+  --color-accent-hover: #dd9a00;
+  --color-on-accent: #181011; /* text on an accent fill: dark, amber is a light colour */
+  --color-accent-text: #8f5b00; /* amber dark enough to read as text on the canvas */
+  --color-accent-soft: #fdf2d8; /* a faint amber fill: the selected row */
+  /* The ring round the header's current page (on --color-accent-soft): 3:1 or more on the header
+     however dark the page under its glass (3.6:1 on 80% white over black). */
+  --color-accent-edge: #8f5b00;
+  /* The header's frosted glass and the quieter text on it. Strong enough that the header's text
+     keeps 4.5:1 with the worst page under it (black in light mode, white in dark mode), blur or
+     not: #4d4d4d on 80% white over black is 5.3:1. Where there is no glass (lite mode, no
+     backdrop-filter, less transparency asked for) the header is --color-canvas. */
+  --color-header: rgba(255, 255, 255, 0.8);
+  --color-header-dim: #4d4d4d;
+  --color-marker: #ffffff; /* label floating over the 3D scene */
+  --color-scrim: rgba(24, 16, 17, 0.56); /* behind a dialog: the page dimmed (no blur, or less transparency asked for) */
+  --color-scrim-glass: rgba(24, 16, 17, 0.3); /* the same, where the page behind is also blurred */
+
+  /* small icons drawn inside inputs (the colour is baked into the SVG, so each theme has its own) */
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23181011' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23666666' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.8'/%3E%3Cpath d='M9.6 9.6L13 13'/%3E%3C/svg%3E");
+
+  color-scheme: light; /* tells the browser to draw scrollbars, pickers etc. light */
+
+  /* type */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --text-caption: 12px;
+  --text-body-sm: 14px;
+  --text-body: 15px;
+  --text-body-lg: 17px;
+  --text-subheading: 20px;
+  --text-heading: 32px;
+
+  /* spacing (8px grid) */
+  --spacing-8: 8px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+
+  /* shapes */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-full: 100px;
+
+  /* motion (from the emil-design-eng skill). The animations themselves are in motion.css. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* utils/motion.js repeats it as EASE_OUT */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --motion-fast: 120ms; /* press, hover, a value that changes, something leaving */
+  --motion-base: 200ms; /* something appearing: a menu, a message, a dialog, a page */
+  --motion-slow: 320ms; /* something bigger: a panel unfolding, a card collapsing, the theme */
+}
+
+/*
+  Dark mode. Only the colour tokens change; everything that uses var(--color-…) follows.
+  <html data-theme="dark"> is set by the script in index.html (from your saved choice,
+  or from the phone/computer setting) and by the theme button in the header.
+*/
+:root[data-theme="dark"] {
+  --color-canvas: #000000;
+  --color-parchment: #1c1c1e;
+  --color-ink: #f5f5f7;
+  --color-charcoal: #d2d2d7;
+  --color-dim: #98989d;
+  --color-ash: #636366;
+  --color-bone: #38383a;
+  --color-field-border: #6e6e73; /* 4.1:1 on the canvas, 3.4:1 on parchment */
+  --color-error: #ff6961;
+  --color-on-ink: #000000;
+  --color-ink-hover: #d2d2d7;
+  --color-accent: #ffb627;
+  --color-accent-hover: #ffc655;
+  --color-on-accent: #181011;
+  --color-accent-text: #ffc247;
+  --color-accent-soft: #2a2010;
+  --color-accent-edge: #d9a03a; /* 5.4:1 on 80% black over white, 6.9:1 on --color-accent-soft */
+  --color-header: rgba(0, 0, 0, 0.8);
+  --color-header-dim: #a8a8ad; /* 5.3:1 on 80% black over white */
+  --color-marker: #1c1c1e;
+  --color-scrim: rgba(0, 0, 0, 0.72);
+  --color-scrim-glass: rgba(0, 0, 0, 0.48);
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f5f5f7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2398989d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.8'/%3E%3Cpath d='M9.6 9.6L13 13'/%3E%3C/svg%3E");
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  /* The header bar is sticky (App.css, 56px): a control the keyboard moves to is scrolled into
+     view below it, not under it (WCAG 2.4.11). */
+  scroll-padding-top: calc(56px + var(--spacing-16));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; /* no grey flash on tap (mobile) */
+}
+
+html,
+body,
+#root {
+  min-height: 100vh; /* for browsers from before 2022, which skip the dvh line below */
+  min-height: 100dvh; /* dvh = the visible height, also when the phone's address bar shows */
+  width: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Controls on a touch screen: react to a tap at once (no wait for a possible double-tap zoom),
+   and a long press does not select the button's label as if it were text. */
+button,
+a,
+select,
+summary,
+label {
+  touch-action: manipulation;
+}
+
+button,
+summary {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Two wordings of the same hint: .for-mouse on a computer, .for-touch on a phone or tablet.
+   (pointer: coarse) = the main way to point is a finger. */
+.for-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .for-mouse {
+    display: none;
+  }
+  .for-touch {
+    display: inline;
+  }
+}
+
+/* Keyboard focus is always visible; mouse clicks don't show it. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/*
+  Frosted glass (backdrop-filter: the page under the header, behind a dialog, under the viewer's
+  buttons, blurred) is an extra. It is redrawn on every frame the page under it moves, which
+  weaker phones pay for in dropped frames, so it is left out:
+  - in lite mode: <html data-lite> (index.html sets it on low-memory or Save-Data devices);
+  - when less transparency is asked for (a system setting).
+  Each glass element has its own fill for then (a solid colour, or a darker tint).
+  Always write -webkit-backdrop-filter BEFORE backdrop-filter: in the other order the build's CSS
+  minifier keeps only the prefixed one, which only Safari reads (scripts/test-css-prefixes.mjs).
+*/
+:root[data-lite] *,
+:root[data-lite] *::before,
+:root[data-lite] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Text only screen readers see. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Uppercase tracked tag, the "field note" label from DESIGN.md. */
+.label {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+

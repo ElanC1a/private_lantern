@@ -1,0 +1,212 @@
+/* ---------- welcome page ---------- */
+
+.welcome {
+  min-height: 100vh; /* older browsers; see index.css */
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-48) var(--spacing-24) calc(var(--spacing-48) + env(safe-area-inset-bottom));
+  text-align: center;
+  background: var(--color-canvas);
+  overflow-x: clip; /* moved letters may poke out sideways on narrow phones; never clip up/down */
+}
+
+.welcome-tagline {
+  max-width: 34rem;
+  font-size: var(--text-subheading);
+  line-height: 1.4;
+  color: var(--color-charcoal);
+}
+
+.welcome-credits {
+  margin-top: var(--spacing-16);
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-48);
+}
+
+/* Everything below the wordmark waits until the letters are home, then rises in one by one. */
+.welcome-after {
+  opacity: 0;
+  transform: translateY(8px);
+  /* Not clickable while invisible: a click during the intro only skips it. */
+  pointer-events: none;
+  transition:
+    opacity 500ms var(--ease-out) calc(var(--i) * 90ms),
+    transform 500ms var(--ease-out) calc(var(--i) * 90ms);
+}
+
+.welcome[data-revealed="true"] .welcome-after {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* ---------- the animated wordmark ---------- */
+
+.wm {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  /* Room above and below for the moved letters; below they may overlap the texts, which are
+     still invisible while the letters are out of place. */
+  margin: 1.1em 0 0.45em;
+  font-size: clamp(2.75rem, 12vw, 8.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--color-ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: welcome-fade 500ms var(--ease-out) both;
+}
+
+.wm-slot {
+  position: relative;
+  display: inline-block;
+}
+
+/* Outline left at the letter's home spot, like the "before" position of a moved object.
+   Not -webkit-text-stroke: that traces every contour of the glyph, and the system fonts build
+   R, M, E and T from overlapping pieces (SF Pro on Apple devices), so it also drew lines inside
+   the letters. Instead the letter is filled with the page's colour and a thin shadow ring is
+   drawn around it: only the outer edge shows, in any font. */
+.wm-ghost {
+  --ring: 1.5px;
+  --ring-d: calc(var(--ring) * 0.7071); /* the diagonal offsets: the same distance at 45° */
+  color: var(--color-canvas);
+  text-shadow:
+    var(--ring) 0 0 var(--color-bone),
+    calc(-1 * var(--ring)) 0 0 var(--color-bone),
+    0 var(--ring) 0 var(--color-bone),
+    0 calc(-1 * var(--ring)) 0 var(--color-bone),
+    var(--ring-d) var(--ring-d) 0 var(--color-bone),
+    calc(-1 * var(--ring-d)) var(--ring-d) 0 var(--color-bone),
+    var(--ring-d) calc(-1 * var(--ring-d)) 0 var(--color-bone),
+    calc(-1 * var(--ring-d)) calc(-1 * var(--ring-d)) 0 var(--color-bone);
+  transition: opacity 300ms ease 600ms;
+}
+
+/* On a phone the letters are small: pulled together as above, each outline would run into the
+   letter next to it. So there they stand a little apart, with a thinner outline (and the word a
+   little smaller, to still fit a 320px screen). */
+@media (max-width: 600px) {
+  .wm {
+    font-size: clamp(2.5rem, 12vw, 8.5rem);
+    letter-spacing: 0.08em;
+  }
+  .wm-ghost {
+    --ring: 1px;
+  }
+}
+
+/* A moved letter is in the accent colour while it is out of place, like a change marked in a
+   scan, and turns to the text colour (white or black, by the theme) as it slides home. */
+.wm-letter {
+  position: absolute;
+  inset: 0;
+  color: var(--color-accent);
+  transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  transition:
+    transform 900ms var(--ease-in-out) var(--delay),
+    color 900ms ease var(--delay);
+}
+
+.wm[data-phase="home"] .wm-letter,
+.wm[data-phase="settled"] .wm-letter {
+  color: var(--color-ink);
+  transform: none;
+}
+
+.wm[data-phase="home"] .wm-ghost,
+.wm[data-phase="settled"] .wm-ghost {
+  opacity: 0;
+}
+
+/* ---------- arrows ---------- */
+
+/* Bigger than the word by --pad on every side (Welcome.jsx shifts the coordinates to match),
+   so nothing depends on overflow being visible. */
+.wm-arrows {
+  position: absolute;
+  top: calc(-1 * var(--pad));
+  left: calc(-1 * var(--pad));
+  width: calc(100% + 2 * var(--pad));
+  height: calc(100% + 2 * var(--pad));
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-accent); /* the arrows that show where each letter goes: the accent colour */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease;
+}
+
+/* The line "draws itself": a dash as long as the path, slid out of view and then back in. */
+.wm-arrow-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 600ms var(--ease-out) var(--delay);
+}
+
+.wm-arrow-head {
+  opacity: 0;
+  transition: opacity 150ms ease calc(var(--delay) + 450ms);
+}
+
+.wm[data-phase="arrows"] .wm-arrow-line {
+  stroke-dashoffset: 0;
+}
+
+.wm[data-phase="arrows"] .wm-arrow-head {
+  opacity: 1;
+}
+
+.wm[data-phase="home"] .wm-arrows,
+.wm[data-phase="settled"] .wm-arrows {
+  opacity: 0;
+}
+
+/* Skipped with a key press: everything jumps to its end state at once. */
+.wm[data-skipped="true"] .wm-letter,
+.wm[data-skipped="true"] .wm-ghost,
+.wm[data-skipped="true"] .wm-arrows {
+  transition: none;
+}
+
+@keyframes welcome-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm {
+    animation: none;
+  }
+  .wm-letter,
+  .wm-ghost,
+  .welcome-after {
+    transition: none;
+  }
+}
+
+/* Lite mode (a weak device): the same, all at once. */
+:root[data-lite] .wm {
+  animation: none;
+}
+:root[data-lite] .wm-letter,
+:root[data-lite] .wm-ghost,
+:root[data-lite] .welcome-after {
+  transition: none;
+}

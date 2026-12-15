@@ -1,0 +1,1078 @@
+/* "← My scans", a small button above the scan's name. */
+.back-button {
+  margin-bottom: 12px;
+}
+
+/* ---------- canvas + sidebar ---------- */
+
+/* The column of the 3D view is minmax(0, 1fr), not 1fr: a plain 1fr column is never narrower
+   than the widest thing in it that cannot shrink. On a phone the sidebar sits in that column, and
+   its "Compare with" <select> is as wide as its longest scan name, so the column, the 3D view and
+   the page got wider than the screen (476px and more on a 390px phone). With 0 as its least, the
+   column is the page's width and what is in it fits itself to that (the select gets narrower). */
+.viewer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--spacing-24);
+}
+
+@media (max-width: 800px) {
+  .viewer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.viewer-canvas {
+  position: relative;
+  height: 600px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #14151a; /* same as the 3D scene background */
+}
+
+/* While a photo is open, the view takes the photo's shape (--photo-aspect = its width / height,
+   set in ScanViewer.jsx), so the photo fills it from edge to edge on any screen. An upright
+   photo would get very tall: it stops at 80% of the screen and is shown whole inside that. */
+.viewer-canvas.has-photo {
+  align-self: start; /* in the grid next to the sidebar: don't stretch to the sidebar's height */
+  width: 100%; /* keeps the full width when the height hits its limit (room for the controls) */
+  height: auto;
+  aspect-ratio: var(--photo-aspect);
+  max-height: 80vh; /* older browsers, without dvh */
+  max-height: 80dvh;
+}
+
+/* A finger on the 3D view turns the room instead of scrolling the page, so on a phone the view
+   stays well under the screen height: there is always page above or below it to scroll with. */
+@media (max-width: 600px) {
+  .viewer-canvas {
+    height: min(58vh, 460px); /* older browsers, without dvh */
+    height: min(58dvh, 460px);
+  }
+  /* The warning badge goes under the scan's name, so the name has the whole width. */
+  .viewer-page .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-8);
+  }
+  /* "Download 3D model" does not fit next to "← My scans" on a phone: it goes under the name. */
+  .viewer-page .header-corner {
+    position: static;
+  }
+  .viewer-page .header-corner .download-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
+/* A phone on its side is only 320-430px tall, so 600px of 3D view never fitted: you saw a slice
+   of it and could not see the whole room at once. Here the view is the screen's height minus the
+   56px header bar (it stays on top) and 16px above and below, so it is all in sight under the bar
+   and the page still shows around it to scroll with. dvh follows the browser's bars as they come
+   and go. An open photo stops at the same height. Comes after the rule above, so it also wins on
+   a small phone that is under 600px wide on its side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .viewer-canvas {
+    height: min(600px, calc(100vh - 56px - 2 * var(--spacing-16)));
+    height: min(600px, calc(100dvh - 56px - 2 * var(--spacing-16)));
+  }
+  .viewer-canvas.has-photo {
+    max-height: min(80vh, calc(100vh - 56px - 2 * var(--spacing-16)));
+    max-height: min(80dvh, calc(100dvh - 56px - 2 * var(--spacing-16)));
+  }
+}
+
+/* The switches above the 3D view: in one row, wrapping when it is full. */
+.viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8) var(--spacing-16);
+  margin-bottom: var(--spacing-16);
+}
+
+.viewer-controls .mode-switch {
+  margin: 0;
+}
+
+/* A scan with nothing to switch: no empty gap. */
+.viewer-controls:empty {
+  display: none;
+}
+
+/* ---------- Changes: what the comparison found ---------- */
+/* Before and After are the two recordings; Changes is the result of comparing them, so it does not
+   look like a third input. A gap with a line sets it apart from the two, and it is in the accent
+   colour (index.css) all the time: a faint amber pill with an amber rim while another tab is
+   chosen, filled with amber once it is. Its count rides along as a small tag.
+   The pill still slides (utils/motion.js): it is the ::before. */
+.mode-switch button.mode-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 17px; /* room for the line */
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--color-accent-text);
+  font-weight: 500;
+}
+
+.mode-switch button.mode-result::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: -10px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-bone);
+}
+
+/* Chosen: the tab's own faint fill goes, so the sliding pill behind it (::before) shows. */
+.mode-switch button.mode-result.active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-on-accent);
+}
+
+.mode-switch button.mode-result.active::before {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+
+.mode-count {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+/* On the accent pill the tag turns into a faint shade of it, so the pill reads as one piece. */
+.mode-result.active .mode-count {
+  background: color-mix(in srgb, var(--color-on-accent) 16%, transparent);
+  color: var(--color-on-accent);
+}
+
+/* On a phone the Before / After / Changes / Objects switch takes the whole width, its tabs a little
+   narrower, so all four and the Changes count fit on a 360px screen without the page scrolling
+   sideways. (Not overflow: auto, which would clip the focus ring, see .nav a in App.css.) */
+@media (max-width: 600px) {
+  .viewer-controls .result-switch {
+    display: flex;
+    width: 100%;
+  }
+  .result-switch button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  .mode-switch button.mode-result {
+    justify-content: center;
+  }
+}
+
+/* ---------- buttons over the 3D view ---------- */
+
+/* Top right of the 3D view: Overview (a surface), the photos' cameras, full screen. The view is
+   dark in both themes, so they are dark glass with white, like the photo bar, and do not follow the
+   theme. Above the 3D labels: the canvas's own box is a stacking layer of its own (below), so the
+   labels' large z-index (drei <Html>) stays inside it. */
+.viewer-canvas > :first-child {
+  isolation: isolate;
+}
+
+.viewer-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.viewer-tool,
+.overview-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22); /* the edge that shows on the dark view */
+  border-radius: var(--radius-full);
+  background: rgba(24, 16, 17, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.viewer-tool {
+  padding: 0 9px;
+}
+
+.photos-toggle {
+  padding: 0 12px 0 10px;
+}
+
+.viewer-tool svg {
+  flex-shrink: 0;
+}
+
+/* Photos shown: filled with the accent colour, and the lens filled in (CameraIcon). */
+.photos-toggle[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 500;
+}
+
+/* The page's focus ring is ink, which is dark in light mode: on the dark view it is white, for
+   every control on it (buttons top right, photo bar, walking pad, the photo slider). */
+.viewer-canvas :focus-visible {
+  outline-color: #fff;
+}
+
+/* While the cameras show: what to do with them, small, under the buttons. */
+.viewer-caption {
+  position: absolute;
+  top: 56px;
+  right: 14px;
+  z-index: 1;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  font-size: var(--text-caption);
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); /* readable over light points too */
+  text-align: right;
+  pointer-events: none;
+}
+
+/* Drawn over the canvas the way PhotoRig expects it: centred, whole photo visible. */
+.viewer-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+/* Floating glass control bar over the 3D view. */
+.photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  max-width: calc(100% - 24px);
+  padding: 6px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(24, 16, 17, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: #fff;
+  font-size: var(--text-body-sm);
+  white-space: nowrap;
+}
+
+.photo-bar button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.photo-name {
+  min-width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The photo's number is a field: type one to go there (ScanViewer PhotoNumber). */
+.photo-number-input {
+  width: 3.2em;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.photo-number-input:focus-visible {
+  border-color: #fff;
+  outline: none;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.photo-blend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.photo-blend input {
+  width: 90px;
+  accent-color: #fff;
+}
+
+@media (max-width: 560px) {
+  .photo-blend input {
+    width: 60px;
+  }
+}
+
+.viewer-loading {
+  padding: var(--spacing-16);
+  color: #9a9aa3; /* on the dark view in both themes, as .preview-empty */
+}
+
+/* The scan is ready but its 3D model could not be loaded: the drawing of a room fallen apart and
+   what happened, on the page's own colours over the dark view. */
+.viewer-model-error {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-24);
+  height: 100%;
+  padding: var(--spacing-24);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-bone);
+  border-radius: inherit;
+  color: var(--color-ink);
+}
+
+.viewer-model-error > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .viewer-model-error {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding: var(--spacing-16);
+  }
+  .viewer-model-error .state-room {
+    max-height: 45%;
+  }
+}
+
+.viewer-help {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  font-size: var(--text-caption);
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+/* ---------- change list ---------- */
+
+.viewer-sidebar h2 {
+  margin-bottom: var(--spacing-16);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+.change-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+/* Under the 3D view (one column): at most half the screen, so the page around it stays reachable. */
+@media (max-width: 800px) {
+  .change-list,
+  .change-groups {
+    max-height: 50vh;
+    max-height: 50dvh;
+  }
+}
+
+/* The list separated by kind of change (ChangeGroups.jsx): one group per colour, each under a
+   small heading. The groups scroll together as one list, so here the box around them has the
+   height limit and the lists inside have none. */
+.change-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.change-groups .change-list {
+  max-height: none;
+  overflow: visible;
+}
+
+/* A group's heading: the colour's dot, what it means, how many. Lined up with the rows' dots
+   (their 12px padding and 1px border). It stays at the top while its group scrolls by, so the
+   colour's meaning is always in sight; the page's colour behind it covers the rows under it. */
+.change-group-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 13px 6px;
+  background: var(--color-canvas);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.change-group-count {
+  color: var(--color-dim);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sidebar's title. */
+.sidebar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  margin-bottom: var(--spacing-16);
+}
+
+.sidebar-head h2 {
+  margin-bottom: 0;
+}
+
+.change-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+/* The selected object: the accent colour, as everything chosen on the page (index.css). */
+.change-item.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* A row of the list: the object's button, and its pencil ("Rename") next to it while it is selected. */
+.change-row,
+.change-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.change-row .change-item {
+  flex: 1;
+  min-width: 0; /* a long name wraps instead of pushing the pencil out of the row */
+}
+
+.change-text {
+  overflow-wrap: anywhere;
+}
+
+.change-rename {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.change-rename[type="submit"] {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* Typing the new name: the field takes the place of the object's button. */
+.change-edit input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+}
+
+.change-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* A change made mostly of points the scan guessed: hollow dot, lighter text. */
+.change-dot.uncertain {
+  border: 1.5px solid;
+  background: transparent;
+}
+
+/* The kind's shape (Icons.jsx ChangeShapeIcon), as its 3D marker: the list's legend. An uncertain
+   change's is faded, as its marker. */
+.change-shape {
+  flex-shrink: 0;
+}
+
+.change-shape.uncertain {
+  opacity: 0.5;
+}
+
+.change-text.uncertain strong {
+  font-weight: 500;
+}
+
+/* label floating above a selected marker in 3D */
+.marker-label {
+  padding: 3px 8px;
+  border: 1.5px solid;
+  border-radius: var(--radius-sm);
+  background: var(--color-marker);
+  color: var(--color-ink);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.look-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px - 140px); /* clear of the buttons top right (.viewer-tools) */
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-caption);
+  color: #fff;
+  background: rgba(24, 16, 17, 0.62);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photo-bar button:hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
+  .viewer-tool:not([aria-pressed="true"]):hover,
+  .view-button:not([aria-pressed="true"]):hover,
+  .overview-button:hover {
+    background: rgba(24, 16, 17, 0.8);
+  }
+  .change-item:hover:not(.selected) {
+    background: var(--color-parchment);
+  }
+  .change-rename:hover {
+    color: var(--color-ink);
+    background: var(--color-parchment);
+  }
+}
+
+/* ---------- walking through the surface ---------- */
+
+/* A single scan while it is processing: its growing preview fills the 3D view's place. */
+.viewer-preview .preview {
+  height: 100%;
+  border-radius: 0;
+}
+
+/* Objects view (the digital twin) */
+.twin-panel .twin-state { margin: 0 0 0.75rem; }
+.twin-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
+.twin-filter { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85em; border: 1px solid; border-radius: 999px; padding: 0.15rem 0.55rem; cursor: pointer; transition: background-color 150ms ease, transform var(--motion-fast) var(--ease-out); }
+.twin-filter input { margin: 0; }
+.twin-details { margin: 0.75rem 0; font-size: 0.85em; display: grid; gap: 0.25rem; }
+.twin-details div { display: flex; justify-content: space-between; gap: 0.75rem; }
+.twin-details dt { opacity: 0.7; }
+.twin-details dd { margin: 0; text-align: right; }
+.twin-footnote { font-size: 0.8em; margin-top: 0.75rem; }
+
+/* ---------- a photo on a phone ---------- */
+/* The 3D view is tall and a photo is usually wide, so the photo was small in the middle with the
+   controls cut off at the sides. Here the view takes the photo's shape instead (the photo fills
+   it), and the controls go under it in two rows: buttons, then the 3D/photo slider. */
+@media (max-width: 600px) {
+  /* Height = the view's width (the screen minus the page's 24px margins) divided by the photo's
+     width/height, but never more than 45% of the screen. It is worked out from the screen alone,
+     never from what is inside, so the 3D canvas cannot push its own box bigger. */
+  .viewer-canvas.has-photo {
+    height: min(calc((100vw - 2 * var(--spacing-24)) / var(--photo-aspect)), 45vh);
+    height: min(calc((100vw - 2 * var(--spacing-24)) / var(--photo-aspect)), 45dvh);
+    min-height: 0;
+    overflow: visible; /* the controls sit outside, below */
+    margin-bottom: 112px; /* their room */
+  }
+
+  /* The corners were rounded by clipping the box; now each layer rounds itself. */
+  .viewer-canvas.has-photo > :first-child,
+  .viewer-canvas.has-photo .viewer-photo {
+    border-radius: var(--radius-md);
+  }
+
+  .photo-bar {
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px;
+    border-radius: 16px;
+    background: rgba(24, 16, 17, 0.85);
+  }
+
+  .photo-blend {
+    order: 1; /* after the buttons */
+    flex: 1 1 100%;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .photo-blend input {
+    flex: 1;
+    width: auto;
+    min-height: 32px;
+  }
+}
+
+/* ---------- touch screens: bigger tap targets ---------- */
+/* Last in the file: of two rules for the same thing, the later one wins. */
+@media (pointer: coarse) {
+  .viewer-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .viewer-caption {
+    top: 64px;
+  }
+  .photo-bar button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .overview-button {
+    min-height: 44px;
+  }
+  .photo-number-input {
+    min-height: 40px;
+    font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+  }
+  .twin-filter {
+    min-height: 44px;
+    padding-inline: 0.75rem;
+  }
+}
+
+/* ---------- look closer: orbit, walk, measure ---------- */
+
+/* How the chosen tool works, under the 3D view. */
+/* Under the 3D view: that the objects in the list can be renamed. */
+.rename-hint {
+  margin-top: 12px;
+}
+
+/* ---------- the photo strip ---------- */
+/* Under the view while a photo is open (PhotoStrip.jsx): all the scan's photos, small, in one
+   row that scrolls sideways. Swiping it keeps its speed on a phone and comes to rest on a
+   thumbnail (scroll-snap); "contain" stops a swipe at its end from going back a page. The
+   padding is room for the open thumbnail's frame and the focus ring, which the scrolling box
+   would cut off otherwise. */
+.photo-strip {
+  position: relative; /* the thumbnails' offsetLeft is measured from here (PhotoStrip.jsx) */
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* One thumbnail: a button, 56px high, as wide as its photo's shape (set in PhotoStrip.jsx).
+   Until its picture is loaded it is a plain box with the photo's number. */
+.photo-thumb {
+  position: relative;
+  flex: none;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-parchment);
+  color: var(--color-dim);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  scroll-snap-align: center;
+  opacity: 0.6;
+  transition: opacity 150ms ease;
+}
+
+.photo-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The open photo: full strength, with a frame in the accent colour (a gap of the page's colour
+   between the two, so it shows on a dark photo and on a light one). */
+.photo-thumb[aria-current] {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--color-canvas),
+    0 0 0 4px var(--color-accent);
+}
+
+.photo-thumb:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photo-thumb:hover {
+    opacity: 1;
+  }
+}
+
+/* "Sort" above a list of objects (SortSelect.jsx). */
+.list-sort {
+  margin-bottom: 12px;
+  font-size: var(--text-body-sm);
+}
+
+.tool-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin-top: 12px;
+  font-size: var(--text-body-sm);
+}
+
+
+/* The length at the middle of the measured line. */
+.measure-label {
+  border-color: #ffd60a;
+}
+
+/* The four walking buttons: a cross in the bottom right corner of the 3D view, thumb-sized, with
+   turn left and right beside "forward". */
+.walk-pad {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-areas:
+    "turn-left forward turn-right"
+    "left back right";
+  gap: 6px;
+}
+
+.walk-pad button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: rgba(24, 16, 17, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: none; /* holding a button never scrolls or zooms the page */
+  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+}
+
+.walk-pad button:active {
+  background: rgba(24, 16, 17, 0.85);
+}
+
+.walk-forward { grid-area: forward; }
+.walk-turn-left { grid-area: turn-left; }
+.walk-turn-right { grid-area: turn-right; }
+.walk-left { grid-area: left; }
+.walk-back { grid-area: back; }
+.walk-right { grid-area: right; }
+
+/* Orbit and Measure: the buttons that move the view (ViewButtons.jsx), in the same corner and
+   the same shape as the walking pad: zoom out, zoom in, pan; turn left, overview, turn right.
+   Smaller with a mouse, thumb-sized under a finger (pointer: coarse, below). */
+.view-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px;
+}
+
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22); /* the edge that shows on the dark view, as .viewer-tool */
+  border-radius: var(--radius-md);
+  background: rgba(24, 16, 17, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* Pan on: dragging pans. Filled with the accent, as the Photos switch. */
+.view-button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* "Tap a spot to walk there" stays clear of the buttons (it wraps beside them). */
+.view-buttons ~ .viewer-help {
+  max-width: calc(100% - 28px - 3 * 36px - 2 * 6px - 12px);
+}
+
+@media (pointer: coarse) {
+  .view-button {
+    width: 44px;
+    height: 44px;
+  }
+  .view-buttons ~ .viewer-help {
+    max-width: calc(100% - 28px - 3 * 44px - 2 * 6px - 12px);
+  }
+}
+
+/* Measure: the crosshair in the middle of the view, the point Enter (or "Pick … at the
+   crosshair") takes. Thin, white with a dark edge so it shows on light and dark points. */
+.measure-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) center / 1.5px 100% no-repeat,
+    linear-gradient(#fff, #fff) center / 100% 1.5px no-repeat;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+  /* a gap in the middle, so the point itself stays in sight */
+  -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+  mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+}
+
+/* The keys, under the view (ToolNotes). */
+.tool-keys {
+  font-size: var(--text-caption);
+  line-height: 1.9;
+}
+
+.tool-keys kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 5px;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-ink);
+}
+
+/* The keyboard ring of the 3D view itself goes inside it (it has rounded, clipped corners). */
+.viewer-canvas:focus-visible {
+  outline-offset: -2px;
+  outline-color: #fff;
+}
+
+/* Delete (or Remove) at the foot of the page, apart from the rest. */
+.viewer-delete {
+  margin-top: var(--spacing-48);
+  padding-top: var(--spacing-16);
+  border-top: 1px solid var(--color-bone);
+}
+
+/* ---------- full screen ---------- */
+/* The 3D view on the whole screen (ScanViewer toggleFull). .is-full: by the Fullscreen API or by
+   CSS; .is-fill: by CSS, where the browser cannot (iPhone Safari), laid over the page. Last in
+   the file, so it wins over the heights above (phone, phone on its side, an open photo). The 3D
+   canvas follows the box's size by itself. */
+.viewer-canvas.is-full {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.viewer-canvas.is-fill {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* over the sticky header (10) and the undo bar (30) */
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* The page under it stays put. */
+:root.viewer-filled,
+:root.viewer-filled body {
+  overflow: hidden;
+}
+
+/* Clear of a phone's notch and home bar (only the CSS way covers them). */
+.viewer-canvas.is-fill .viewer-tools {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.viewer-canvas.is-full .viewer-photo,
+.viewer-canvas.is-full > :first-child {
+  border-radius: 0;
+}
+
+/* An open photo's bar goes back over the view, at the bottom (on a phone it was under it). */
+.viewer-canvas.is-full .photo-bar {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 600px) {
+  .viewer-canvas.is-full .photo-bar {
+    left: 12px;
+    right: 12px;
+  }
+}
+
+/* What the keyboard can do with the photos (ScanViewer.jsx PhotoCaption): a real button in the
+   caption, which otherwise lets taps through to the cameras under it. */
+.viewer-caption .link-button {
+  color: inherit;
+  pointer-events: auto;
+}
+
+/* ---------- hints under fields and buttons ---------- */
+/* Renaming (ScanTitle, RenamableRow): what an empty name does. */
+.rename-hint-text {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-caption);
+}
+
+.change-edit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.change-edit-box .rename-hint-text {
+  padding-left: 12px;
+}
+
+/* "Download 3D model": how much it is, under the button. */
+.download-with-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.download-hint {
+  margin: 0;
+  font-size: var(--text-caption);
+}
+
+@media (max-width: 600px) {
+  .download-with-hint {
+    align-items: flex-start;
+  }
+}

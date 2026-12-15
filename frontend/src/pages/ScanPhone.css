@@ -1,0 +1,284 @@
+/* The New scan page on a phone (and in lite mode anywhere): Scan.jsx. The poster's ideas, made for
+   a hand: ink and paper, hairlines, heavy type, small monospaced numbers, one accent used twice
+   (the rule under the chosen word, Start); no room of points.
+
+   Top to bottom: "New scan" and, in grey, which way suits this device; then the ways as rows as
+   wide as the screen (ModeScale.css, data-layout="rows"), least capable first, each word larger
+   than the one above; the chosen row opens into its sheet right under it (its line and "?", a
+   warning if this device cannot, Start), so what you chose and what to press stay together, at
+   the thumb. Where the browser has subgrid the sheet takes its place under the chosen row; else it
+   follows the list, which reads the same.
+
+   The sheet is the way's page's parent, and Live's full-screen camera view (position: fixed) is
+   inside that page: nothing here gives the sheet a transform or a filter, and its motion (below)
+   is on its content, over in a moment, and only while no scan is under way. */
+
+.scan-phone {
+  max-width: 560px; /* lite mode on a computer: a column in the middle */
+  margin: 0 auto;
+}
+
+/* ---------- the headline ---------- */
+
+.scan-phone-head {
+  margin-bottom: var(--spacing-24);
+}
+
+.scan-phone .scan-phone-title {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.scan-phone[data-busy] .scan-phone-title {
+  margin-bottom: var(--spacing-16);
+  font-size: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+
+.scan-phone-lede {
+  margin: 6px 0 0;
+}
+
+/* grey, as heavy as the title (large text: 3:1 is enough; --color-dim is 5.7:1 and 7.3:1) */
+.scan-phone-say {
+  display: block;
+  color: var(--color-dim);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.scan-phone-say strong {
+  color: var(--color-ink);
+  font-weight: inherit;
+}
+
+.scan-phone-why {
+  display: block;
+  max-width: 46ch;
+  margin-top: 10px;
+  color: var(--color-charcoal);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* ---------- the rows and the sheet ---------- */
+
+.scan-phone-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--color-bone);
+}
+
+/* The sheet under the chosen row: the list spans all six tracks (a subgrid), its rows on the odd
+   ones, the sheet on the track after the chosen row (data-at: 0, 1, 2). */
+@supports (grid-template-rows: subgrid) {
+  .scan-phone-ways {
+    grid-template-rows: repeat(6, auto);
+  }
+  .scan-phone-ways > .mode-scale {
+    display: grid;
+    grid-row: 1 / 7;
+    grid-column: 1;
+    grid-template-rows: subgrid;
+  }
+  .scan-phone-ways .mode-scale-way:nth-child(1) {
+    grid-row: 1;
+  }
+  .scan-phone-ways .mode-scale-way:nth-child(2) {
+    grid-row: 3;
+  }
+  .scan-phone-ways .mode-scale-way:nth-child(3) {
+    grid-row: 5;
+  }
+  .scan-sheet {
+    grid-row: 6;
+    grid-column: 1;
+  }
+  .scan-sheet[data-at="0"] {
+    grid-row: 2;
+  }
+  .scan-sheet[data-at="1"] {
+    grid-row: 4;
+  }
+}
+
+.scan-sheet {
+  min-width: 0;
+  padding: 2px 0 var(--spacing-24);
+}
+
+/* ---------- the way's own page, in the sheet ---------- */
+
+.scan-sheet .live-intro {
+  gap: 12px;
+}
+
+.scan-sheet .help-row {
+  align-items: flex-start;
+}
+
+.scan-sheet .help-row > p {
+  padding-top: 0;
+  color: var(--color-charcoal);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* a warning: small, behind a red rule */
+.scan-sheet .error {
+  padding-left: 10px;
+  border-left: 2px solid var(--color-error);
+  color: var(--color-charcoal);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.scan-sheet .upload {
+  max-width: none;
+}
+
+.scan-sheet .upload-rules-error {
+  margin: 0 0 12px;
+}
+
+.scan-sheet .upload-intro {
+  margin-bottom: 12px;
+}
+
+.scan-sheet .upload-form {
+  align-items: stretch;
+  gap: 10px;
+}
+
+.scan-sheet .field {
+  gap: 4px;
+  font-size: 13px;
+}
+
+.scan-sheet .file-picker {
+  gap: 2px;
+  min-height: 0;
+  padding: 12px;
+}
+
+.scan-sheet .file-picker-hint,
+.scan-sheet .file-picker-error {
+  font-size: 13px;
+}
+
+/* Start: the accent, as wide as the sheet, round like every other button (App.css .button), an
+   arrow at its end. Ink on amber: 9:1. */
+.scan-sheet .scan-start,
+.scan-sheet .upload-form > .button {
+  align-self: stretch;
+  justify-content: space-between;
+  min-height: 52px;
+  margin-top: 2px;
+  padding: 0 22px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body);
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+
+.scan-sheet .scan-start::after,
+.scan-sheet .upload-form > .button::after {
+  content: "\2192";
+  font-weight: 400;
+}
+
+.scan-sheet .scan-start:disabled,
+.scan-sheet .upload-form > .button:disabled {
+  border-color: var(--color-bone);
+  background: var(--color-parchment);
+  color: var(--color-dim);
+  opacity: 1;
+}
+
+.scan-sheet .scan-start:disabled::after,
+.scan-sheet .upload-form > .button:disabled::after {
+  content: none;
+}
+
+.scan-sheet .upload-why {
+  margin-top: -4px;
+  font-size: 13px;
+}
+
+/* ---------- a short phone (an iPhone SE: 320 x 568 to 375 x 667) ----------
+   Start still on the first screen: the reason under the headline goes (the sheet says why where it
+   matters), the type and the rows a little tighter. */
+@media (max-height: 700px) {
+  .scan-phone-head {
+    margin-bottom: var(--spacing-16);
+  }
+  .scan-phone .scan-phone-title {
+    font-size: 30px;
+  }
+  .scan-phone-say {
+    font-size: 19px;
+  }
+  .scan-phone-why {
+    display: none;
+  }
+  .scan-phone .mode-scale[data-layout="rows"] .mode-scale-way {
+    min-height: 50px;
+    padding: 10px 0 12px;
+  }
+  .scan-sheet {
+    padding-bottom: var(--spacing-16);
+  }
+  .scan-sheet .live-intro {
+    gap: 10px;
+  }
+  .scan-sheet .help-row > p {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .scan-sheet .error {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .scan-sheet .scan-start,
+  .scan-sheet .upload-form > .button {
+    min-height: 48px;
+  }
+}
+
+/* ---------- motion (full motion, not lite: motion.css) ----------
+   Small and over in a moment, nothing that loops: the chosen word fills and its accent rule draws
+   (ModeScale.css); the sheet opens under its row, its content uncovered from the top, and Start's
+   label slides in along the button (which stays put). Each way's page is a new element, so a quick
+   run of changes starts it over instead of queueing it. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .scan-sheet .scan-mode-page > * {
+    animation: scan-phone-open var(--motion-slow) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-sheet .scan-start,
+  :root:not([data-lite]) .scan-sheet .upload-form > .button {
+    animation: scan-phone-label var(--motion-slow) var(--ease-out) 80ms backwards;
+  }
+}
+
+@keyframes scan-phone-open {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 -20px 0);
+  }
+}
+
+@keyframes scan-phone-label {
+  from {
+    color: transparent;
+    text-indent: 16px;
+  }
+}

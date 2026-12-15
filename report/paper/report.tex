@@ -1,0 +1,332 @@
+% RoomReset: final project report (VGTC conference format, at most 4 pages)
+% Compile with pdfLaTeX + BibTeX (e.g. upload the whole project to Overleaf, main file paper/report.tex).
+% Figures: paper/figures/ (screenshots, charts, renders) and paper/figures/diagrams/ (TikZ sources of
+% the diag-*.pdf files; rebuild with diagrams/build.sh). See README.md for how each one was made.
+\documentclass{vgtc}
+
+\graphicspath{{figures/}}
+\usepackage{times}
+\renewcommand*\ttdefault{txtt}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.1em}
+
+% Open points for the team: red, bold, easy to find (search for "TODO").
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+% A figure that still compiles when the image is not there yet: a labelled placeholder box.
+\newcommand{\shot}[3][3.2cm]{\IfFileExists{figures/#2}%
+  {\includegraphics[width=#3]{#2}}%
+  {\fbox{\parbox[c][#1][c]{\dimexpr#3-2\fboxsep-2\fboxrule}{\centering\scriptsize\textcolor{red}{PLACEHOLDER}\\\texttt{figures/#2}}}}}
+% Same height for a row of screenshots.
+\newcommand{\shoth}[2]{\IfFileExists{figures/#1}{\includegraphics[height=#2]{#1}}%
+  {\fbox{\parbox[c][#2][c]{2cm}{\centering\scriptsize\textcolor{red}{PLACEHOLDER} \texttt{#1}}}}}
+
+\onlineid{0}
+\vgtccategory{Research}
+\vgtcinsertpkg
+
+\title{RoomReset: Seeing What Changed in a Room\\from Two Phone Scans}
+
+\author{Murat Abdullin$^{*}$\quad Glib Ogilko$^{*}$\quad Vincent Liu$^{*}$\quad Robin Iten$^{*}$\\
+  \scriptsize ETH Z\"urich, Fundamentals of Web Engineering, HS 2026\\
+  \scriptsize $^{*}$Equal contribution}
+
+\teaser{
+  \centering
+  \shoth{viewer.png}{3.75cm}\hfill\shoth{newscan.png}{3.75cm}\hfill\shoth{ar-scan-early.jpg}{3.75cm}\,\shoth{ar-scan-late.jpg}{3.75cm}
+  \caption{RoomReset in the browser. Left: the viewer aligns a before and an after scan and marks every change
+  in 3D and in a list. Middle: the new scan page on a desktop.
+  Right: the AR scanning view in a real room, early and late (3/16, then 15/16 sides filmed; dots turn green
+  and blue as the server confirms them; a hint points to the unfilmed side). The other screenshots use
+  the built-in example rooms; live at \url{https://lantern.ivia.isginf.ch/}.}
+  \label{fig:teaser}
+}
+
+\abstract{Shared rooms change hands many times a week, and what was moved, taken or left behind is still
+checked by eye. RoomReset turns two phone scans of a room, before and after, into a 3D comparison
+naming what moved, is missing or is new, with positions; no install, no account. We document
+how it is engineered: an inclusive, cross-device interface audited against WCAG~2.2~AA, in English and
+German; three staged capture modes (WebXR AR, Live, Upload) chosen by feature detection; a CPU-only
+backend with 19 measured reconstruction optimisations, including a WebXR pipeline that triangulates from
+the phone's poses and fuses its depth with a per-point error; a hardened API with chunked transfers and a
+validated zip import; and a change detector with robust alignment, move pairing, benchmarks and a 3D
+debugger. It finds 79\% of changes injected into real AR scans; on real pairs, alignment and missing
+geometry still cause too many false alarms.}
+
+
+\begin{document}
+
+\firstsection{Problem Statement}
+\maketitle
+
+Event organisers, room managers and shared labs hand rooms over constantly. After a workshop, did
+someone take the projector remote, move the lab cart, leave a bag behind? Today the answer is a
+walk-through from memory or a few photos that are hard to compare. Professional 3D scanning solves the
+geometry but needs dedicated hardware and expertise. Our goal is a quick hand-over check, not a 3D
+modelling tool: film the room with the phone you already carry, film it again later, and get a short
+list of what changed and where, for those responsible for a room.
+
+\section{Project Scope and Goals}
+
+\textbf{In scope.} Two scans of one room; three ways to capture them in the browser; a 3D model per scan;
+alignment of the pair; a list of moved, missing and new objects with positions; a 3D viewer for both
+scans and their differences; models in metres from AR, measuring, object names, and scan export/import.
+\textbf{Out of scope.} More than two scans, PDF reports, accounts (the my scans list lives in the browser),
+public datasets, LiDAR (Safari exposes neither WebXR nor LiDAR), several rooms per scan.
+\textbf{Goals} fixed at the start: (1)~a chair moved by $\ge$\,50\,cm found in 8 of 10 tries; (2)~at most
+2 false alarms per comparison; (3)~under 20 minutes from upload to result. Four areas had one owner each:
+frontend, API and deployment, reconstruction, change detection.
+
+\section{Approach}
+
+\subsection{Architecture and specification}
+The frontend is a static React~19/Vite build served by nginx; 3D views use three.js through
+react-three-fiber. The backend is one FastAPI process with modules for the HTTP API, live feedback,
+reconstruction, change detection and object detection (\cref{fig:arch}). Scans and comparisons are plain
+files on a persistent volume; one worker thread runs jobs because reconstruction uses every core. All
+traffic is HTTP with polling: the cluster's proxy rejected WebSocket upgrades. \Cref{tab:spec} is the specification.
+\textbf{Deployment.} On every merge to \texttt{main}, GitLab CI builds the frontend and backend images with
+Buildah and deploys them with the course's generic Helm chart (\texttt{ivia-generic-helm-chart} 4.10.0, via
+OCI). Backend state lives on a 10\,GiB \texttt{ReadWriteOnce} volume (\texttt{longhorn}) at \texttt{/data},
+declared in the chart's \texttt{pvcs} values (worked out from the values, as the chart's documentation link
+was unavailable); as one node mounts it, the backend uses \texttt{Recreate}. CI frees a release left locked
+by an interrupted deploy, then watches the rollout. We did not request a GPU, so everything runs on CPU.
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=\columnwidth]{diag-architecture}
+  \caption{Architecture: one process, one job at a time, files on a 10\,GiB volume.}
+  \label{fig:arch}
+\end{figure}
+
+\begin{table}[tb]
+  \caption{Technical specification (9 Dec 2026).}
+  \label{tab:spec}
+  \scriptsize\centering
+  \begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Frontend & React 19, Vite 8, three.js 0.187, nginx; Safari/iOS 15.4+, Chrome 105+, Firefox 110+ \\
+    Backend & Python 3.14, FastAPI, pycolmap 4.2.1, OpenCV, numpy/scipy, ONNX Runtime \\
+    Capture modes & AR $\le$\,800 keyframes + 1{,}200 depth frames; Live 1 frame/450\,ms; Upload $\le$\,3\,GB, $\le$\,900 frames \\
+    Models & $\le$\,100k points; AR in metres with a standard error and tier per point \\
+    API & 35 API routes (plus the live session's); 256-bit random ids (64 hex); admin token to list all scans or comparisons and to purge; token-bucket rate limits per client address and route class, 200 req/s overall \\
+    Transfers & 8\,MiB parts (ingress limit); zip import $\le$\,512\,MiB, $\le$\,2\,GiB unpacked, $\le$\,4 at once; 512\,MiB free-space margin \\
+    Jobs, storage & 1 worker, $\le$\,20 queued; files on a 10\,GiB volume, no database \\
+    Interface & EN/DE (881 keys each), light/dark, lite mode, reduced motion; audited against WCAG 2.2 AA \\
+    Tests & 407 pytest + 79 \texttt{node:test} functions (not run in CI) \\
+    Deployment & GitLab CI $\rightarrow$ Buildah $\rightarrow$ Helm $\rightarrow$ Kubernetes, 1 replica, \texttt{Recreate} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{An inclusive, cross-device interface}
+\textbf{Accessibility.} We audited the site against WCAG~2.2 level~AA~\cite{W3C:2023:WCAG22} (axe-core
+checks plus manual and keyboard audits) and fixed the findings site-wide; this is a self
+audit, not a certification. Every control is reachable with the keyboard (roving tab index in lists and
+the mode picker, focus kept after actions, focus traps in full screen and in scanning, a skip
+link), status messages use \texttt{role=status}, targets are $\ge$\,44\,px, and dragging always has a
+button alternative (move up/down, WCAG 2.5.7). Colour is never the only signal: changes use the
+colour-blind-safe Okabe--Ito palette and distinct shapes, the coverage map uses dashed vs.\ solid
+strips, and text over the animated room keeps $\ge$\,5.7:1 contrast. The UI is in English and German (Swiss spelling,
+881 keys each, none missing).
+\textbf{Progressive enhancement.} Everything works without extras, and newer APIs (WebXR, Fullscreen, View
+Transitions, \texttt{DecompressionStream}) are used only behind feature checks. A \emph{lite mode} turns
+itself on before first paint on weak devices (Save-Data, $\le$\,2\,GB memory, no backdrop blur): no blur
+and no animation. Without WebGL~2 the 3D views fall back to text.
+\textbf{Cross-device.} The phone and the desktop get separate layouts, not a shrunk copy: the new scan page is a
+type poster with a spec sheet on wide screens and a stacked list on phones (\cref{fig:ui}); the viewer
+supports drag, wheel and keys on desktops and pinch, tap-to-walk and large buttons on touch screens; on phones the header collapses to the RoomReset mark, the language and theme toggles and a menu sheet.
+
+\begin{figure*}[tb]
+  \centering
+  \shoth{newscan-phone.png}{2.75cm}\hfill\shoth{myscans.png}{2.75cm}\hfill\shoth{empty.png}{2.75cm}\hfill%
+  \shoth{failed.png}{2.75cm}\hfill\shoth{notfound.png}{2.75cm}\hfill\shoth{help-ar.png}{2.75cm}
+  \caption{Interface details. From left: the new scan page on a phone; my scans while a scan is dragged onto
+  another to compare them; the empty-state doodle; a failed comparison with an illustration and a fix; the
+  404 page, a small game in a room of points; the AR tutorial explaining the dot colours.}
+  \label{fig:ui}
+\end{figure*}
+
+\textbf{Feedback and motion.} Every action answers: a white flash per kept frame, one hint at a time,
+previews that fill in, a 10\,s undo, Web-Audio tones when a scan is ready or failed, and a system
+notification if the tab is hidden. Haptic feedback is deliberately off. Animations use shared motion tokens
+(120--320\,ms), move only transform and opacity, end within 5\,s and respect reduced motion; dragged
+cards reorder with FLIP transitions.
+\textbf{Artistic design.} We follow ``impress, not express'': one type family, an 8\,px grid, one amber
+accent, light and dark themes, and an adaptive favicon: a 1.2\,KB SVG of two bold R's joined by a reset arrow, as plain paths, whose
+colours follow \texttt{prefers-color-scheme} (at $\le$\,24\,px the arrow is dropped and outlines thicken; PNG
+fallbacks). Empty and error states get custom doodles; the 404 page is an
+interactive easter egg (\cref{fig:ui}).
+
+\subsection{Staged scan modes and guidance}
+The new scan page detects what the device supports and pre-selects the best of three modes
+(\cref{fig:modes}). \textbf{AR} uses WebXR~\cite{W3C:WebXR} on ARCore phones: the phone tracks itself,
+keeps a keyframe every 12\,cm or $5^\circ$ (if sharp), sends depth-only frames about 4 times a second,
+and draws ``honest dots'' on the room (amber where only the phone saw a surface, green once uploaded
+depth hit it, blue once two views $\ge$\,30\,cm apart confirmed it) plus a room map that marks unfilmed
+walls. \textbf{Live} works with any phone camera: a frame gate keeps only bright, sharp, new views, and the
+server answers within seconds with coverage over 12 directions, hints and a rough model drawn over the
+camera. \textbf{Upload} takes a video; the browser extracts frames or sends the file in parts. A ``?''
+tutorial per mode explains filming, and Upload lists what a usable video needs.
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=0.88\columnwidth]{diag-modes}
+  \caption{The three capture modes as a capability ladder.}
+  \label{fig:modes}
+\end{figure}
+
+\subsection{Reconstruction and its optimisations}
+\textbf{Live and Upload} run COLMAP~\cite{Schoenberger:2016:SfM} with its global
+mapper~\cite{Pan:2024:GLOMAP}. \textbf{AR} never estimates poses from scratch (\cref{fig:ar}): it
+triangulates SIFT features with the phone's WebXR poses held fixed, runs one drift-correcting bundle
+adjustment that is kept only if the phone's depth maps agree with it better, calibrates the phone depth per
+distance band against the triangulated points (only where a held-out half of the points confirms it:
+office 5.6 to 4.2\% error; five of eight scans unchanged), and fuses depth~\cite{Du:2020:DepthLab} into a sparse
+TSDF~\cite{Curless:1996:VMB,Newcombe:2011:KFR}. Each point carries a standard error from one of three
+tiers (core, gap fill, last resort). We count 19 optimisations
+with documented effect. Classic: (1)~processing while recording (120 frames: 77--90 to 63--69\,s),
+(2)~retrieval matching instead of all pairs (91--96\% of the inliers with a quarter of the pairs),
+(3)~global mapping from a phone-lens prior (closed a 40$^\circ$ loop drift), (4)~lens reuse from the live
+model, (5)~the sharpest 300 frames, (6)~detached-frame filter, (7)~aligned progressive previews.
+Live: (8)~only the newest frame per step and a bounded rough model (step 0.4--0.5\,s; finish
+140 to 6--7\,s), (9)~the browser frame gate. AR: (10)~phone poses ($\sim$4$\times$ less server time,
+99\% vs.\ 40\% complete in a simulated room), (11)~overlap-based pairs, (12)~gated drift correction,
+(13)~sparse TSDF blocks (6.1 to 1.2\,GB), (14)~error tiers, (15)~gated depth calibration, (16)~a 600
+depth-frame cap, (17)~blurry keyframes kept for depth only, (18)~processing while recording (16.5--17.4 to
+9.4--9.6\,s), (19)~the room-map cut.
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=0.95\columnwidth]{diag-ar-pipeline}\\[3pt]
+  \includegraphics[width=0.4\columnwidth]{render-hge5-rgb-crop}\hspace{0.04\columnwidth}\includegraphics[width=0.4\columnwidth]{render-hge5-tiers-crop}
+  \caption{AR pipeline (amber: steps that check themselves). Below: a real AR scan of lecture hall HG\,E5
+  (85k points), in photo colours and by tier: {\color[HTML]{56B4E9}core}, {\color[HTML]{E69F00}gap fill},
+  {\color[HTML]{CC79A7}last resort}.}
+  \label{fig:ar}
+\end{figure}
+
+\subsection{API: security, chunked transfer, safe import/export}
+\textbf{Access.} There are no accounts. Scan and comparison ids are random 256-bit values from the system's CSPRNG (64 hex
+characters; older 32-hex ids keep working), a deliberate security-by-obscurity measure; ids in paths must match a strict pattern. Only
+listing all scans or comparisons and purging all data need an admin token (constant-time comparison; without it the
+scan list and purge answer 404 like an unknown path). Without the token, comparisons are only listed with a
+\texttt{before/after} or \texttt{scan} filter. The queue answers 503 \texttt{busy} beyond 20 jobs and a
+fifth parallel zip import gets 429. \textbf{Rate limits}: in-process token buckets per client address and route class (frame uploads 20/s, reads 40/s, scan or comparison starts 30/min, admin 10/min) plus a global 200/s, sized from the app's own timings (an AR phone sends at most 8 frames/s; pages poll every 2--4\,s); a refused request gets 429 with \texttt{Retry-After} and the page waits and resends instead of failing. The client address is taken from \texttt{X-Forwarded-For} only behind a trusted proxy, so it cannot be spoofed; the limiter costs under 10\% of a worker's throughput.
+\textbf{Chunking.} The deployed ingress silently refuses bodies over 8\,MiB (no CORS headers), so videos
+and scan zips go up in 8\,MiB parts with
+offsets: a resent part overwrites itself, a gap is 409, each part is retried 3 times, and every part and
+import must leave 512\,MiB free on the volume (else 507). \textbf{Import/export.} A scan downloads as a
+streamed zip; the import treats it as untrusted (\cref{fig:upload}): size, file-count and packing-ratio
+limits against zip bombs, no absolute, \texttt{..}, symlink or odd paths, JSON and image-signature checks,
+an allowlist, unpacking to a temporary folder and always a new id.
+
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=0.86\columnwidth]{diag-upload}
+  \caption{Chunked upload and the checks of an untrusted scan zip.}
+  \label{fig:upload}
+\end{figure}
+
+\subsection{Change detection}
+\textbf{Alignment} (\cref{fig:changes}) uses the room's geometry directly (no Hough wall detection: corners
+and furniture constrain the fit, one wall alone lets a scan slide). Classic pairs: point-to-plane
+ICP~\cite{Chen:1992:OMI} on $\le$\,3{,}000 samples from 16 yaw seeds $\times$ 5 rounds, best 3 refined for 30
+rounds, accepted if $\ge$\,60\% of points lie within 7.5\% of the room radius. AR pairs are in metres: every yaw
+in $2^\circ$ steps scored by FFT cross-correlation of 15\,cm floor plans, ICP~\cite{Besl:1992:MRS} on the best
+80\% of matches from the 16 best yaws, accepted only if the winner beats any placement $\ge$\,0.5\,m away by
+odds 1.5 and the floors agree within 15\,cm. Raising the classic ICP cap from 35 to 100 iterations cut false
+alarms on the four example rooms from 179 to 19 (60 and 150: also 19). \textbf{Comparison} runs both ways: a
+point is unmatched beyond $\max(\text{cell}, 1.5\,\text{spacing}, 3\sigma)$, $\sigma$ from both points' errors;
+the AR cell is $\max(2\,\text{spacing}, 4\,\text{noise})$ within 3--25\,cm; the local floor (per 50\,cm column)
+is removed; clusters of $\ge$\,10 points are kept if $\ge$\,50\% lies on floor both scans saw. \textbf{Moves}:
+spreads within 20\% and, at one of 24 yaws, $\ge$\,80\% of points within 0.35 of the size both ways, with a
+unique partner (identical chairs fit both places); fragments and ghosts pair within 2\,m. Camera
+checks (free space behind a candidate from two views $\ge$\,12$^\circ$ apart) and a local floor fit tell
+``gone'' from ``not filmed''; they stay in the benchmark and debugger. \Cref{tab:decisions} lists the
+decisions adopted on evidence.
+
+\begin{table}[tb]
+  \caption{Change-detection decisions adopted on evidence (real AR scans, 8 Dec).}
+  \label{tab:decisions}
+  \scriptsize\centering
+  \begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Decision & Evidence \\
+    \midrule
+    per-point error model, $k=3$ & desk-copy false alarms 41.0\,$\rightarrow$\,17.8 \\
+    metric alignment of AR pairs & 0 wrong (was 5); refused 59\,$\rightarrow$\,28 \\
+    metric cells (3--25\,cm) & stuz2 found 62\,$\rightarrow$\,97\% (false alarms 24\,$\rightarrow$\,33) \\
+    partial moves & moves reported as moves 63\,$\rightarrow$\,71\% \\
+    uncertain gap fill & moves into gap fill 0\,$\rightarrow$\,16\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=0.86\columnwidth]{diag-changes}
+  \caption{Change detection; the dashed step is benchmark-only.}
+  \label{fig:changes}
+\end{figure}
+
+\subsection{Benchmarks and debugger}
+Truth comes from changes injected into real AR scans (moves 0.2--3\,m, 2--25\,cm noise), scripted rooms and
+generated walks, reversed scans (additions become removals) and a hand-labelled ETH room. A 3D debugger
+overlays both scans, truth boxes and the points behind each prediction, scoring alignment, detection,
+pairing and scoring stages separately.
+
+\section{Results}
+
+\textbf{Product.} RoomReset is deployed with every feature above. The speed goal is met with a wide margin: after the last frame a 120-frame classic scan is
+ready in about 65\,s and an AR scan in about 10\,s; alignment takes 1--3\,s.
+\textbf{Injected changes} (8 Dec, 1{,}260 cases, \cref{fig:charts}): the decisions on metric cells, the floor band, partial moves and uncertain gap fill raised the share of changes found from 68.5\% to 79.4\% and of moves reported as
+moves from 51.7\% to 72.3\%. \textbf{Example rooms} (re-run 9 Dec): 6 of 9 scripted
+changes found with 10 false alarms over four rooms.
+\textbf{Real pairs: the accuracy goals are not met.} On the filmed ETH meeting room a chair moved by
+1.2\,m was never linked and the baseline raised 85 false alarms. Two causes come before the
+comparison: alignment (the two classic scans disagreed by 9\% in scale, 11--58\,cm at landmarks) and
+missing geometry (the glossy black chair had 15 points in one model and 1{,}771 in the other). The
+camera check removed $\sim$70\% of these false alarms and kept the bag; looser thresholds added false
+alarms on all three real pairs, and every pairing rule tried (best shape, shortest travel, least
+rotation) linked 0 real moves correctly. A detector is only as good as its scans and alignment, which is
+why AR, with metric poses and per-point errors, became our best mode.
+
+\begin{figure}[tb]
+  \centering\includegraphics[width=\columnwidth]{chart-benchmark-switches}
+  \caption{Changes injected into real AR scans before vs.\ after these decisions (development history; 8 Dec, $k=3$, 1{,}260 cases).}
+  \label{fig:charts}
+\end{figure}
+
+\section{Execution}
+The frontend first worked on mock data, so it never waited for the backend. From late November we iterated daily on a protected \texttt{main}: one branch per feature, squash-merged
+merge requests, changes to a module reviewed by its owner. New behaviour started behind on-by-default
+switches with tests for the old path; once the benchmarks settled a decision, the switch was removed (the
+floor band switch remains, pending its owner's decision). The plan was upload-only; an AR experiment that
+beat COLMAP on speed and completeness gave us three modes, and we dropped Gaussian splats, WebSockets, a
+server-side mesh and the LiDAR import. Until 4 December every deploy deleted all scans (no
+persistent volume).
+
+\section{Next Steps}
+\begin{itemize}
+\item \textbf{Alignment and evidence}: align on room structure; tell ``gone'' from ``not filmed''.
+\item \textbf{Accounts and login}: optional accounts so scans sync across devices, are shared with roles
+and can be revoked: real access control instead of obscure ids.
+\item \textbf{Operations}: a shared job queue for more than one replica; opt-in haptic feedback.
+\end{itemize}
+
+\section{Contributions}
+Areas of focus:
+\textbf{Murat Abdullin} (frontend): app structure, 3D viewer, the my scans list, themes and visual style, phone
+layout, accessibility, motion, sounds, the 404 game.
+\textbf{Glib Ogilko} (API and deployment): project setup and workflow; the first HTTP API with scan listing,
+bundles and purge; the API hardening (admin token for list and purge, error handlers, cleanup); deployment
+(Helm values with the 10\,GiB volume and request limits, CI); the original SVG favicon.
+\textbf{Vincent Liu} (reconstruction, live feedback): COLMAP and WebXR pipelines, object detector; also
+scanning pages, tutorials, export/import, part uploads, point errors, metric alignment.
+\textbf{Robin Iten} (change detection): alignment, change candidates and move matching, the 3D debugger,
+camera and floor verification, and the benchmark with a filmed, labelled room.
+
+\bibliographystyle{abbrv-doi}
+\bibliography{report}
+\end{document}

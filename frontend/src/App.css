@@ -1,0 +1,2248 @@
+/* ---------- header ---------- */
+
+/* The bar over the top of every page. Opaque (the page colour) by default; frosted glass where the
+   browser can blur and the device is not in lite mode (index.css): the page scrolls underneath
+   it, blurred (Apple "material"). The glass tint is strong enough for 4.5:1 text over any page. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  height: 56px;
+  padding: 0 max(var(--spacing-24), env(safe-area-inset-right)) 0 max(var(--spacing-24), env(safe-area-inset-left));
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-bone);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root:not([data-lite]) .header {
+    background: var(--color-header);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+
+/* Less transparency asked for (a system setting): opaque, as without blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-lite]) .header {
+    background: var(--color-canvas);
+  }
+}
+
+.logo {
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.nav {
+  position: relative;
+  isolation: isolate; /* the pills (z-index -1 below) stay above the header's own background */
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+/* inline-flex, not plain inline: the padding then makes the link taller, so the whole pill fits
+   inside .nav (whose overflow-x: auto would otherwise clip its top and bottom). */
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body-sm);
+  color: var(--color-header-dim); /* not --color-dim: it must also read on the glass */
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+/* NavLink adds the "active" class to the link of the current page */
+.nav a.active {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* The pill of the chosen tab is a layer of its own, under the text, so it can slide to the next
+   tab when another is clicked (utils/motion.js). Same for .mode-switch. */
+.nav a,
+.mode-switch button {
+  position: relative;
+}
+.nav a::before,
+.mode-switch button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+.nav a.active::before {
+  background: var(--color-accent-soft); /* a faint amber: the page you are on */
+  /* and a hairline of a deeper amber round it: the faint fill alone is 1.1:1, the edge 3:1 or more
+     on the header (WCAG 1.4.11), so the current page is not told by colour alone */
+  box-shadow: inset 0 0 0 1px var(--color-accent-edge);
+}
+
+/* EN / DE and the light/dark switch, together at the right end of the header. */
+.header-tools {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* EN | DE in the header (LanguageSwitch.jsx): a small .mode-switch (the chosen language's pill
+   slides over, utils/motion.js), sized to sit next to the round light/dark switch. */
+/* .header-tools in front: .mode-switch (further down this file) gives switches a bottom margin,
+   which would lift this one above the light/dark switch. Here it sits centred on the same line. */
+.header-tools .language-switch {
+  margin: 0;
+  padding: 2px;
+  align-self: center;
+}
+.language-switch button {
+  min-height: 28px;
+  min-width: 32px;
+  padding: 0 8px;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Light/dark switch, at the right end of the header (in .header-tools). */
+.theme-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-header-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* The header on a phone (MobileMenu.jsx, BrandMark.jsx): the mark in place of the name, and a
+   menu button that opens the links in a sheet. Not on a wider screen; see "compact header" below. */
+.logo-mark,
+.menu-button,
+.menu-layer {
+  display: none;
+}
+
+/* ---------- page ---------- */
+
+/* Header, page, footer stacked; the page takes all the height the other two leave. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh; /* older browsers; see index.css */
+  min-height: 100dvh;
+}
+
+/* "Skip to content": off screen until the Tab key lands on it, then at the top left. */
+.skip-link {
+  position: absolute;
+  top: var(--spacing-8);
+  left: var(--spacing-8);
+  z-index: 20; /* above the sticky header */
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-body-sm);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* The page is focused by code after a navigation (Layout.jsx); it is not a control, so no ring. */
+.page:focus {
+  outline: none;
+}
+
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--spacing-48) var(--spacing-24) var(--spacing-64);
+}
+
+.page h1 {
+  overflow-wrap: break-word; /* a scan's long name never widens the page */
+  font-size: var(--text-heading);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--spacing-16);
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8) var(--spacing-24);
+  padding: var(--spacing-24) max(var(--spacing-24), env(safe-area-inset-left));
+  padding-bottom: max(var(--spacing-24), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-bone);
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+}
+
+.footer-name {
+  margin-right: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-ink);
+}
+
+.footer-links {
+  display: flex;
+  gap: var(--spacing-24);
+}
+
+
+.footer-links a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) {
+  .footer-links a:hover {
+    color: var(--color-ink);
+  }
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  margin-bottom: var(--spacing-32);
+}
+
+.page-header h1 {
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  /* Logo, both tabs and the theme toggle fit on a phone. */
+  .header {
+    gap: 12px;
+  }
+  .nav a {
+    padding-inline: 10px;
+  }
+  .page {
+    padding-top: var(--spacing-32);
+  }
+  .page h1 {
+    font-size: 28px;
+  }
+  /* Title and button are centred on each other; a long title wraps instead of pushing the button out. */
+  .page-header {
+    align-items: center;
+    margin-bottom: var(--spacing-24);
+  }
+  .page-header h1 {
+    overflow-wrap: anywhere;
+  }
+  .scan-card {
+    padding: 20px var(--spacing-16);
+  }
+}
+
+/* ---------- buttons ---------- */
+
+/* Pill button. Works for <a> and <button>. Primary = filled with the accent colour (the one thing
+   to do on the page), .secondary = outlined in ink. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8);
+  min-height: 44px; /* comfortable touch target */
+  padding: 0 22px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    opacity 150ms ease;
+}
+
+/* Press feedback (a small shrink) for every control is in motion.css. */
+
+.button.secondary {
+  border-color: var(--color-ink);
+  background: transparent;
+  color: var(--color-ink);
+}
+
+/* A smaller pill, for a button next to a title or in a corner ("Rename", "← My scans"). */
+.button.small {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--text-body-sm);
+}
+
+.button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---------- text helpers ---------- */
+
+.muted {
+  color: var(--color-dim);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+/* ---------- scan list ---------- */
+
+/* min(…, 100%): a column is never wider than the page, so a 320px phone (272px of page) gets
+   one card that fits instead of a 300px one that scrolls sideways. */
+.scan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--spacing-16);
+}
+
+.scan-card {
+  position: relative; /* for the stretched link */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--spacing-24);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* The name is the card's link; its ::after covers the whole card, so a click anywhere opens the
+   scan, while the Delete control (above it) stays a button of its own. */
+.scan-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.scan-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The focus ring goes round the whole card, not just the name. Only where the browser knows
+   :has() (Safari 15.4+, Chrome 105+): elsewhere the name keeps its own ring, so focus never
+   disappears. */
+@supports selector(:has(a)) {
+  .scan-card-link:focus-visible {
+    outline: none;
+  }
+
+  .scan-card:has(.scan-card-link:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.scan-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  margin-bottom: var(--spacing-8);
+}
+
+/* On a narrow phone the badge goes under a name that needs the room, instead of squeezing it
+   (or, before, sticking out of the card and making the page scroll sideways at 320px). */
+@media (max-width: 420px) {
+  .scan-card-top {
+    flex-wrap: wrap;
+    gap: var(--spacing-8) var(--spacing-16);
+  }
+}
+
+.scan-card-name {
+  min-width: 0;
+  overflow-wrap: break-word; /* a long name without spaces wraps instead of widening the card */
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.scan-card-meta,
+.scan-card-changes {
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+}
+
+.scan-card-changes {
+  color: var(--color-charcoal);
+}
+
+.scan-card-error {
+  margin-top: 4px;
+  font-size: var(--text-body-sm);
+  color: var(--color-error);
+}
+
+/* "Rename" and "Delete" side by side; on a narrow card the second goes under the first. */
+.scan-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-8);
+}
+
+/* A round button holding only an icon (components/Icons.jsx): the pencil next to a card's name,
+   its trash can, the selection bar's cross. Its aria-label says what it does, its title shows it
+   on hover. 36 px, 44 px under a finger (pointer: coarse below). */
+.icon-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  color: var(--color-ink);
+}
+
+/* The name and its pencil in one flow of text: the pencil follows the last word of a long name
+   (and goes to the next line rather than squeezing a word apart). */
+.scan-card-title {
+  min-width: 0;
+}
+.scan-card-title .scan-card-name {
+  display: inline;
+}
+.scan-card-title .icon-button {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-block: -6px; /* the line is as tall as the name, not the button */
+  margin-left: 2px;
+}
+
+/* The pencil and the trash can have to be above the card's stretched link to be clickable. */
+.scan-card-rename-trigger,
+.scan-card-actions .icon-button {
+  position: relative;
+  z-index: 1;
+}
+
+/* While Delete asks its question ("Delete …? Delete / Cancel"), the pencil steps aside. */
+@supports selector(:has(a)) {
+  .scan-card:has(.delete-scan-confirm) .scan-card-rename-trigger {
+    visibility: hidden;
+  }
+}
+
+/* A card's own checkbox when nothing is being chosen (ScanCard.jsx), on its top left corner:
+   ticking it starts the choosing, the keyboard's way (Tab, Space) and a pointer's. Always there,
+   quietly: a hairline box in the fields' border colour (3:1 and more, WCAG 1.4.11) that turns ink
+   with the mouse over the card or the keyboard on it. 24px, a whole target of its own above the
+   card's link (WCAG 2.5.8). The same box while choosing: ticked, it fills with amber and shows a
+   tick, and nothing else on the card moves. */
+.scan-card-pick {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--color-field-border);
+  border-radius: 7px;
+  background: var(--color-canvas);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.scan-card-pick:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23181011' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+.scan-card-pick:focus-visible {
+  border-color: var(--color-ink);
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .scan-card:hover .scan-card-pick {
+    border-color: var(--color-ink);
+  }
+  .scan-card-pick:hover {
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .scan-card:hover .scan-card-pick:checked {
+    border-color: var(--color-accent);
+  }
+}
+/* A row of the List view: on its left edge, level with the name, mostly outside the row so the
+   name keeps its room (the rows are too close for the corner). */
+.scan-card-list .scan-card-pick {
+  top: 11px;
+  left: -16px;
+}
+
+/* ---------- long press, Ctrl+click and dragging a card (utils/cardGestures.js) ---------- */
+
+/* A card's text is not selected and the phone shows no link menu under a long press: the press
+   is the card's (it starts choosing). */
+.scan-card[data-card-id],
+.scan-card[data-card-id] .scan-card-link {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Held down long enough to be a press, not a tap: the border warms up until the long press
+   lands (motion.css adds a small give). */
+.scan-card[data-pressing] {
+  border-color: var(--color-accent);
+}
+
+/* Lifted: it follows the mouse (--drag-x/y, set as it moves), over everything, with a shadow,
+   and lets the mouse through to the card under it. `translate`, not `transform`, so the press
+   feedback (motion.css) cannot pull it back. */
+.scan-card[data-dragging],
+.scan-card[data-settling] {
+  z-index: 15;
+  translate: var(--drag-x, 0) var(--drag-y, 0);
+}
+.scan-card[data-dragging] {
+  pointer-events: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  opacity: 0.94;
+}
+[data-drag-active],
+[data-drag-active] * {
+  cursor: grabbing;
+}
+
+/* The card it would be dropped on: glows amber; one it cannot be compared with, dashed red. */
+.scan-card[data-drop="ok"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    0 0 24px var(--color-accent-soft);
+}
+.scan-card[data-drop="refuse"] {
+  border-style: dashed;
+  border-color: var(--color-error);
+}
+
+/* While a card is dragged, the others make room for it: each stands where the order a drop would
+   give puts it (--shift-x/y, set by utils/cardGestures.js), so the lifted card's new place is the
+   gap the list shows; no line needed. `translate`, as for the lifted card: the press feedback and
+   the glides (utils/flip.js) use `transform`. motion.css slides them; here they are there at once. */
+.scan-card[data-shift] {
+  translate: var(--shift-x, 0px) var(--shift-y, 0px);
+}
+
+/* A comparison just made: amber for a moment, where the list put it (motion.css: it settles in). */
+.scan-card[data-fresh] {
+  border-color: var(--color-accent);
+}
+
+/* The line over the list: how to choose and compare; while a card is dragged, what letting go
+   does. The words for a mouse or a finger, by what the device has (no browser sniffing). */
+.list-hint {
+  margin: calc(-1 * var(--spacing-8)) 0 var(--spacing-16);
+  font-size: var(--text-body-sm);
+}
+.list-hint.refuse {
+  color: var(--color-error);
+}
+/* Every line it can show in one place (ScanList.jsx HintLine): as tall as the longest, the others
+   invisible (and hidden from screen readers). */
+.hint-stack {
+  display: grid;
+}
+.hint-stack > * {
+  grid-area: 1 / 1;
+}
+.hint-ghost {
+  visibility: hidden;
+}
+.hint-coarse {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .hint-fine {
+    display: none;
+  }
+  .hint-coarse {
+    display: inline;
+  }
+}
+.list-note {
+  margin: calc(-1 * var(--spacing-8)) 0 var(--spacing-16);
+  font-size: var(--text-body-sm);
+}
+
+/* ---------- My scans' tabs: Scans and Comparisons ---------- */
+
+.scan-tabs {
+  margin-bottom: var(--spacing-24);
+}
+.scan-tabs button {
+  min-height: 36px;
+  padding: 0 18px;
+  font-size: var(--text-body);
+}
+.scan-tab-count {
+  margin-left: 4px;
+  color: var(--color-dim);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* In the grid (Full) the cards of a row are equally tall but hold different amounts of
+   text: "auto" takes up the room that is left, so Delete sits at the bottom of every card, in
+   one line across the row. */
+.scan-card-full .scan-card-actions {
+  margin-top: auto;
+  padding-top: var(--spacing-8);
+}
+
+/* The progress bar lines up across the row too: it takes the "auto" instead, and the buttons
+   follow right under it, so bar and buttons are one block at the bottom of every card. The usual
+   space above the bar is padding here: a margin can only be "auto" or a size, not both. */
+.scan-card-full .scan-progress {
+  margin-top: auto;
+  padding-top: var(--spacing-16);
+}
+
+.scan-card-full .scan-progress + .scan-card-actions {
+  margin-top: 0;
+}
+
+/* Renaming on a card (ScanCard.jsx): the name becomes a field with "Done" next to it; in a
+   narrow card "Done" goes under the field. The field gets the card's whole width: the badge
+   moves to the line below while the name is being typed. */
+.scan-card-top.renaming {
+  flex-wrap: wrap;
+  gap: var(--spacing-8) var(--spacing-16);
+}
+
+.scan-card-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.scan-card-rename label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.scan-card-rename input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+}
+
+/* The same focus ring as the search field. */
+.scan-card-rename input:focus {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  outline: none;
+}
+
+/* ---------- deleting a scan (DeleteScan) ---------- */
+
+.delete-scan {
+  position: relative; /* above a card's stretched link */
+  z-index: 1;
+  font-size: var(--text-body-sm);
+}
+
+.delete-scan-confirm p {
+  margin-bottom: var(--spacing-8);
+}
+
+.delete-scan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
+.delete-scan .error {
+  margin-top: var(--spacing-8);
+}
+
+/* ---------- "Deleted … Undo" (components/UndoBar.jsx) ---------- */
+
+/* At the bottom of the screen, over the page, above a phone's home bar. The newest bar is last.
+   On every screen: at the top right of a wide one it covered the page header's buttons (Upload,
+   New scan) for the whole wait (WCAG 2.4.11). */
+.undo-stack {
+  position: fixed;
+  left: 50%;
+  bottom: max(var(--spacing-16), env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: min(32rem, calc(100vw - 2 * var(--spacing-16)));
+  transform: translateX(-50%);
+  pointer-events: none; /* the gaps between bars do not block the page */
+}
+
+/* With "× 3 selected …" up on My scans (.selection-bar, below), the undo bar sits on top of it,
+   not over its buttons. */
+html:has(.selection-bar:not([data-leaving])) .undo-stack {
+  bottom: calc(max(var(--spacing-16), env(safe-area-inset-bottom)) + var(--selection-bar-space, 120px) + var(--spacing-8));
+}
+
+/* The bars docked at the screen's bottom edge: a control the keyboard moves to is scrolled clear
+   of them (WCAG 2.4.11). Each adds the room it takes while it is up, so with both up (the undo bar
+   on top of the selection bar) neither cancels the other: an undo bar with its padding is about
+   56px high (the newest is the one that matters, the others are rare); the selection bar is
+   measured (SelectionBar.jsx sets --selection-bar-space on <html>). */
+html {
+  --undo-bar-room: 0px;
+  --selection-bar-room: 0px;
+  scroll-padding-bottom: calc(var(--undo-bar-room) + var(--selection-bar-room));
+}
+html:has(.undo-bar:not([data-leaving])) {
+  --undo-bar-room: calc(56px + 2 * var(--spacing-16));
+}
+html:has(.selection-bar:not([data-leaving])) {
+  --selection-bar-room: calc(var(--selection-bar-space, 120px) + 2 * var(--spacing-16));
+}
+
+/* The page's last links (the footer's) have nothing below them to scroll up by: the room is made
+   under the footer, after the whole page (.shell), not inside it, so the bars float over empty
+   space below a footer that is whole, never inside the footer's box. For the undo bar only while
+   the keyboard is on the footer, or while the selection bar is up too (the page does not jump when
+   a bar comes for a few seconds); for the selection bar while it is up, so the page's end, the
+   last card and the footer, can always be scrolled clear of it (and of an undo bar on top). */
+html:has(.selection-bar:not([data-leaving])) .shell {
+  padding-bottom: var(--selection-bar-room);
+}
+html:has(.undo-bar:not([data-leaving])):has(.footer:focus-within) .shell,
+html:has(.undo-bar:not([data-leaving])):has(.selection-bar:not([data-leaving])) .shell {
+  padding-bottom: calc(var(--undo-bar-room) + var(--selection-bar-room));
+}
+
+/* Ink-coloured, so it stands out from the page in both themes. */
+.undo-bar {
+  position: relative;
+  overflow: hidden; /* clips the timer line to the round corners */
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding: 10px 10px 10px var(--spacing-16);
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-body-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  pointer-events: auto; /* comes up from below the screen's edge, as a toast (motion.css) */
+}
+
+.undo-bar p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.undo-button,
+.undo-close {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.undo-close {
+  width: 36px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* Keyboard focus on the dark bar: a ring in the bar's text colour. */
+.undo-bar :focus-visible {
+  outline-color: var(--color-on-ink);
+}
+
+.undo-note {
+  flex-shrink: 0;
+  padding-right: 6px;
+  opacity: 0.7;
+}
+
+/* The line along the bottom that runs out when the delete happens (its length is set inline,
+   UNDO_MS). Linear: it is a clock, not something arriving. */
+.undo-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.4;
+  transform-origin: left;
+  animation: undo-run-out linear forwards;
+}
+
+/* Held (the mouse over the bar, or the keyboard on it): the line stands still, as the delete
+   waits (UndoBar.jsx, api/trash.js). */
+.undo-bar[data-held] .undo-timer {
+  animation-play-state: paused;
+}
+
+@keyframes undo-run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .undo-button:hover,
+  .undo-close:hover {
+    background: rgb(127 127 127 / 0.25);
+  }
+}
+
+/* ---------- scan list: sort bar and sections ---------- */
+
+.scan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  margin-bottom: var(--spacing-32);
+}
+
+.sort-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The real <select> (keyboard and phone pickers work as usual), drawn as a pill with an arrow. */
+.sort-select select {
+  min-height: 36px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas) var(--icon-chevron) no-repeat right 14px center;
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+  color: var(--color-ink);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.scan-toolbar .view-switch {
+  margin-bottom: 0;
+}
+
+/* Search field: a pill with a magnifier, takes the free space in the toolbar. */
+.scan-search {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.scan-search input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 14px 0 36px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas) var(--icon-search) no-repeat 14px center;
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+  color: var(--color-ink);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.scan-search input::placeholder {
+  color: var(--color-dim); /* the field's only visible label: readable, not ash (2.3:1) */
+}
+
+/* The ring of a focused field: its border turns ink and doubles (a 1px change alone is hard to see). */
+.scan-search input:focus {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  outline: none;
+}
+
+@media (max-width: 600px) {
+  .scan-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* ---------- choosing several scans ("Select" on My scans; components/SelectionBar.jsx) ---------- */
+
+/* "× 3 selected · Select all · Compare · Delete 3", docked at the bottom edge of the screen (above
+   a phone's home bar), so it is in reach of the thumb however far down the last tick was. On a
+   narrow phone it wraps. The list keeps room for it (data-selecting below). */
+.selection-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(var(--spacing-16), env(safe-area-inset-bottom));
+  z-index: 20; /* above the cards and the header (10), under the undo bar (30) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+  width: min(48rem, calc(100% - 2 * var(--spacing-16)));
+  margin-inline: auto;
+  padding: var(--spacing-8) var(--spacing-8) var(--spacing-8) var(--spacing-8);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+/* Room under the last card for the bar (its height, measured: SelectionBar.jsx), where the
+   footer cannot make it (no :has(): the footer's room is with the undo bar's, above). */
+@supports not selector(:has(a)) {
+  .scan-list-page[data-selecting] {
+    padding-bottom: calc(var(--selection-bar-space, 120px) + 2 * var(--spacing-16));
+  }
+}
+
+/* The actions after "Select all": one row with the rest here; a row of their own on a phone. */
+.selection-actions {
+  display: contents;
+}
+.selection-badge {
+  display: none;
+}
+
+/* On a phone the actions are icons: their words stay in the page as their names (read out, and in
+   the tooltip), Delete keeps its number, and Compare, the one that matters with two ticked, its
+   word, taking the rest of the row. Every target is 44px. The count and "Select all" (an icon)
+   stay with the cross on the first row. */
+@media (max-width: 600px) {
+  .selection-bar .selection-cancel {
+    width: 44px;
+    height: 44px;
+  }
+  .selection-tool {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .selection-tool .selection-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .selection-tool .selection-badge {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+  }
+  .selection-actions {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+  }
+  .selection-compare {
+    flex: 1 0 auto;
+    min-height: 44px;
+  }
+}
+
+/* iOS starts one of several downloads by itself: the zips as links, one per line. */
+.selection-download-list {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 var(--spacing-8);
+  list-style: none;
+  font-size: var(--text-body-sm);
+}
+.selection-download-list a {
+  display: inline-block;
+  padding-block: 10px; /* a finger-sized target */
+  overflow-wrap: anywhere;
+}
+
+/* Move up / Move down, with one entry ticked: kept together when the bar wraps. */
+.selection-move {
+  display: flex;
+  gap: var(--spacing-8);
+}
+/* At the top or bottom already: still focusable (aria-disabled), but looks unavailable. */
+.selection-move .button[aria-disabled="true"],
+.selection-tool[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The number takes the free space: the buttons end up on the right. */
+.selection-count {
+  flex: 1 1 auto;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums; /* digits of equal width: the text does not jump */
+}
+
+/* Why Compare cannot be pressed ("Tick one more scan to compare."), or why the server refused the
+   two: a line of its own under the buttons. */
+.selection-note {
+  flex: 1 1 100%;
+  font-size: var(--text-body-sm);
+}
+
+/* "Delete 3 scans? … Delete / Cancel" takes a line of its own under the count. */
+.selection-confirm {
+  flex: 1 1 100%;
+  padding-bottom: var(--spacing-8);
+  font-size: var(--text-body-sm);
+}
+
+/* A card while choosing (ScanCard.jsx): its name is the checkbox's label, and the label's ::after
+   covers the whole card like the link's does, so a click or tap anywhere ticks it. It looks like
+   the name it replaces: nothing moves when the choosing starts. */
+.scan-card-select {
+  cursor: pointer;
+}
+
+.scan-card-select::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* A ticked card. With :hover too, so the mouse over it does not turn the border ink again. */
+.scan-card.selected,
+.scan-card.selected:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* The focus ring goes round the whole card, as for the link (.scan-card-link above). */
+
+
+/* ---------- no scans yet (NoScans in ScanList.jsx) ---------- */
+
+/* A doodle of an empty room (EmptyRoomDoodle.jsx), one line and "Add demo scans", centred. */
+.no-scans {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding: var(--spacing-24) 0 var(--spacing-48);
+  text-align: center;
+}
+
+.no-scans h2 {
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Scales with the column: the whole width of a phone, at most 360px on a computer. */
+.doodle {
+  display: block;
+  width: min(360px, 100%);
+  height: auto;
+}
+
+.doodle-room {
+  stroke: var(--color-ash);
+}
+
+.doodle-ink {
+  stroke: var(--color-ink);
+}
+
+.doodle-accent {
+  stroke: var(--color-accent);
+}
+
+.doodle-eye {
+  fill: var(--color-ash);
+  stroke: none;
+}
+
+/* Under a list without (all) the demo scans: "Want to try comparing? Add demo scans". */
+.demo-scans-more {
+  margin-top: var(--spacing-32);
+}
+
+/* The "Demo" tag on a demo scan's card (ScanCard.jsx). */
+.scan-card-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-full);
+  font-size: var(--text-caption);
+  line-height: 18px;
+  color: var(--color-dim);
+}
+
+/* Under the list: "2 example rooms are removed. Bring them back". */
+.examples-removed,
+.examples-more {
+  margin-top: var(--spacing-32);
+}
+/* Under the empty page's doodle and its button (nothing listed at all), centred as they are. */
+.no-scans + .examples-removed {
+  margin-top: 0;
+  text-align: center;
+}
+
+.scan-no-match {
+  margin-top: var(--spacing-16);
+}
+
+/* Renaming a saved scan in its page header. */
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.rename-form input {
+  flex: 1 1 200px;
+}
+
+/* A button that looks like a text link. */
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* A text link with a small icon before its words ("Add demo scans", "Add example comparisons"):
+   the icon sits on the text's line, sized by the text. */
+.link-button.with-icon > svg {
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.2em;
+}
+
+/* "Add demo scans" and "Add example comparisons" side by side under the doodle; one under the
+   other on a narrow phone. */
+.no-scans-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-8);
+}
+.no-scans-actions .button {
+  text-align: center; /* a long label on two lines (German, on a narrow phone) stays centred */
+}
+
+/* ---------- the two views ---------- */
+
+/* Full: the big cards (default .scan-grid above). */
+
+/* List: one row per scan. Text on the left; on the right a fixed-width column with the badge
+   on top of the progress bar. The column has the same width and height in every row, so all
+   bars line up in one straight column (ScanCard puts the badge inside the progress block). */
+.scan-grid-list {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+/* Rows apart by a margin, not the grid's gap: a deleted row can then close up all the way
+   (motion.css). */
+.scan-grid-list > * + * {
+  margin-top: 8px;
+}
+
+.scan-card-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-areas:
+    "name progress"
+    "meta progress"
+    "changes progress"
+    "actions progress";
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
+  column-gap: var(--spacing-24);
+  row-gap: 2px;
+  padding: 12px var(--spacing-16);
+}
+
+.scan-card-list .scan-card-top {
+  grid-area: name;
+  margin-bottom: 0;
+}
+
+.scan-card-list .scan-card-name {
+  min-width: 0;
+  overflow-wrap: break-word; /* a long name without spaces wraps instead of widening the card */
+  font-size: var(--text-body);
+}
+
+.scan-card-list .scan-card-meta {
+  grid-area: meta;
+  font-size: var(--text-caption);
+}
+
+.scan-card-list .scan-card-changes {
+  grid-area: changes;
+  font-size: var(--text-caption);
+}
+
+.scan-card-list .scan-card-actions {
+  grid-area: actions;
+  margin-top: 4px;
+}
+
+.scan-card-list .scan-progress {
+  grid-area: progress;
+  align-self: center;
+  margin-top: 0;
+}
+
+/* The field takes the name's place in the row, with "Done" next to it. */
+.scan-card-list .scan-card-rename {
+  max-width: 420px;
+}
+
+/* Badge on the left, percentage on the right, both on one line above the bar. */
+.scan-card-list .scan-progress-label {
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 600px) {
+  .scan-card-list {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "name"
+      "meta"
+      "changes"
+      "progress"
+      "actions";
+  }
+  .scan-card-list .scan-progress {
+    margin-top: var(--spacing-8);
+  }
+}
+
+.scan-section + .scan-section {
+  margin-top: var(--spacing-48);
+}
+
+.scan-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  margin-bottom: var(--spacing-16);
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.scan-section-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-accent-text);
+  text-align: center;
+}
+
+/* ---------- scan progress bar (on every card) ---------- */
+/* Apple's system colours: blue = working, green = done, orange = needs footage, red = failed. */
+
+.scan-progress {
+  --bar: #0071e3;
+  --bar-track: #e6f0fc;
+  margin-top: var(--spacing-16);
+}
+
+.scan-progress-ready {
+  --bar: #34c759;
+  --bar-track: #e7f7eb;
+}
+
+.scan-progress-incomplete {
+  --bar: #ff9f0a;
+  --bar-track: #fff3e0;
+}
+
+.scan-progress-failed {
+  --bar: #ff3b30;
+  --bar-track: #ffe9e7;
+}
+
+/* Dark mode: the same colours, a little brighter, on dark tinted tracks. */
+:root[data-theme="dark"] .scan-progress { --bar: #0a84ff; --bar-track: #0c2440; }
+:root[data-theme="dark"] .scan-progress-ready { --bar: #30d158; --bar-track: #0f2e18; }
+:root[data-theme="dark"] .scan-progress-incomplete { --bar: #ff9f0a; --bar-track: #3a2706; }
+:root[data-theme="dark"] .scan-progress-failed { --bar: #ff453a; --bar-track: #3d1210; }
+
+.scan-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  margin-bottom: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-dim);
+}
+
+/* The number in ink: the bar colours are too light for text (green on white is 2.2:1). */
+.scan-progress-percent {
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-progress-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--bar-track);
+  overflow: hidden;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar);
+  transition: width 600ms var(--ease-out);
+}
+
+/* While working, a soft light runs along the bar so you can see it is alive (motion.css). */
+
+/* ---------- warning badge ---------- */
+/* Neutral pill; only the small dot carries the colour of the warning level. */
+
+.badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot, var(--color-ash));
+}
+
+.badge-none { --dot: #2e9e5b; }
+.badge-low { --dot: #d4a017; }
+.badge-medium { --dot: #e67e22; }
+.badge-high { --dot: #d93025; }
+.badge-processing { --dot: var(--color-ash); }
+.badge-failed { --dot: var(--color-ink); }
+.badge-incomplete { --dot: #7b4fb8; }
+.badge-model { --dot: #2e9e5b; } /* one scan, not compared: its 3D model is ready */
+
+/* ---------- segmented switch ---------- */
+/* Shared by the scan viewer (modes) and the live scan (views). */
+
+.mode-switch {
+  position: relative;
+  isolation: isolate; /* the sliding pill stays above this background */
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: var(--spacing-16);
+  background: var(--color-parchment);
+  border-radius: var(--radius-full);
+}
+
+.mode-switch button {
+  min-height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.mode-switch button.active {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.mode-switch button.active::before {
+  background: var(--color-canvas);
+  /* the chosen option's edge: 3:1 or more on the track (WCAG 1.4.11), with its heavier text */
+  box-shadow: 0 0 0 1px var(--color-field-border);
+}
+
+/* ---------- hover (only on devices with a real mouse, so taps don't leave it "stuck") ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover {
+    color: var(--color-ink);
+  }
+  .theme-toggle:hover {
+    color: var(--color-ink);
+    background: var(--color-parchment);
+  }
+  .button:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+  }
+  .button.secondary:hover:not(:disabled) {
+    background: var(--color-parchment);
+    border-color: var(--color-ink);
+  }
+  .scan-card:hover {
+    border-color: var(--color-ink);
+  }
+  .icon-button:hover {
+    color: var(--color-ink);
+    background: var(--color-parchment);
+  }
+  .delete-scan-trigger.icon-button:hover {
+    color: var(--color-error);
+  }
+  .sort-select select:hover {
+    border-color: var(--color-ink);
+  }
+  .mode-switch button:hover:not(.active) {
+    color: var(--color-ink);
+  }
+}
+
+/* ---------- comparing with an earlier scan (ComparePicker: after a recording, in the viewer) ---------- */
+
+.compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+  margin: var(--spacing-16) 0;
+}
+
+.compare-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* After a recording: "Saved in My scans as “…”" with its Rename button, or the field instead of it. */
+.saved-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8) var(--spacing-16);
+  margin-bottom: var(--spacing-16);
+}
+
+.saved-row > p {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere; /* a long file name fits a 320px phone */
+}
+
+.saved-rename {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.saved-rename label {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.saved-rename input {
+  width: 100%;
+}
+
+.saved-note {
+  margin-top: var(--spacing-8);
+  overflow-wrap: anywhere;
+}
+
+/* This browser keeps no data: where to find the scan again. Text only, no motion. */
+.saved-warning {
+  margin: var(--spacing-8) 0 var(--spacing-16);
+  padding: var(--spacing-8) 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.saved-link {
+  overflow-wrap: anywhere; /* the whole link, wrapped, rather than a page that scrolls sideways */
+}
+
+.compare-picker select,
+.compare-picker input,
+.rename-form input {
+  transition: border-color 150ms ease;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in */
+}
+
+.compare-picker > strong,
+.compare-picker > .error {
+  flex-basis: 100%;
+}
+
+/* After a recording: "Compare with an earlier scan" (or "Add to My scans" for a scan opened by its link). */
+.compare-ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
+/* ---------- motion ---------- */
+
+/* Something that unfolds (components/Reveal.jsx): a grid with one row as tall as its content.
+   motion.css animates that row from 0fr. */
+.reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.reveal > * {
+  min-height: 0;
+}
+
+/* Leaving (utils/motion.js): out of reach while its exit plays. */
+[data-leaving] {
+  pointer-events: none;
+}
+
+/* All animations (entrances, exits, press feedback, the sliding pills' companions, the theme
+   circle) are in motion.css, on top of these styles, which are always the end state. */
+
+/* ---------- touch screens ---------- */
+/* Last in the file: of two rules for the same thing, the later one wins.
+   Fingers are less precise than a mouse: on touch screens the small controls grow to
+   about 44px, the size Apple and Google recommend for anything you tap. */
+@media (pointer: coarse) {
+  .nav a {
+    padding-block: 11px;
+  }
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+    margin-right: -8px; /* the icon stays where it was; only the tappable area grows */
+  }
+  .button.small {
+    min-height: 44px;
+  }
+  .sort-select select,
+  .scan-search input,
+  .compare-picker select,
+  .compare-picker input {
+    min-height: 44px;
+  }
+  /* The small text buttons and links: a finger-sized target, the layout unchanged (the padding
+     is taken back by the margin). */
+  .footer-links a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .rename-form .link-button {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .mode-switch button {
+    min-height: 44px;
+  }
+}
+
+/* The download icon in the top corner of a 3D model (components/DownloadScan.jsx): of a scan's
+   page header, and of a scan's result panel. A comparison's opens a menu. */
+.page-header {
+  position: relative; /* holds .header-corner (not with :has(), which older Safari lacks) */
+}
+.header-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.download-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-bone);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+.download-icon:hover,
+.download-icon[aria-expanded="true"] {
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}@media (pointer: coarse) {
+  .download-icon,
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  /* Next to the name the bigger target overlaps the lines around it instead of pushing them. */
+  .scan-card-title .icon-button {
+    margin-block: -10px;
+  }
+}
+.download-menu {
+  position: relative;
+}
+.download-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid var(--color-bone);
+  border-radius: 12px;
+  background: var(--color-canvas);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.download-popover a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+.download-popover a:hover,
+.download-popover a:focus-visible {
+  background: var(--color-bone);
+}
+.download-popover p {
+  margin: 4px 10px 2px;
+  font-size: 0.8rem;
+}
+.live-panel.building {
+  position: relative;
+}
+.panel-corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.live-panel.building.has-corner {
+  padding-right: 60px;
+}
+
+/* ---------- Upload: a scan's zip back into My scans (components/UploadScan.jsx) ---------- */
+
+.page-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--spacing-8);
+}
+
+.scan-import-button {
+  padding-inline: 18px 22px; /* the icon sits closer to the edge than text would */
+}
+
+.scan-import-button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: progress;
+}
+
+/* A .zip dragged over the list: the whole list is the target. The outline is always there,
+   invisible, so it can fade in and close in on the list (motion.css). */
+.scan-list-page {
+  outline: 1.5px dashed transparent;
+  outline-offset: 20px;
+  border-radius: var(--radius-md);
+  transition: outline-color 150ms ease;
+}
+
+.scan-list-page.dragging {
+  outline-color: var(--color-ink);
+  outline-offset: 12px;
+}
+
+.scan-import-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--spacing-24);
+  padding: var(--spacing-16);
+  background: var(--color-parchment);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere; /* long file names wrap instead of widening the page */
+}
+
+.scan-import-drop {
+  border: 1.5px dashed var(--color-ink);
+}
+
+.scan-import-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.scan-import-title {
+  font-weight: 600;
+}
+
+.scan-import-error .scan-import-title {
+  color: var(--color-error);
+}
+
+.scan-import-detail {
+  font-size: var(--text-body-sm);
+}
+
+.scan-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8) var(--spacing-16);
+  margin-top: 6px;
+}
+
+.scan-import-actions .link-button,
+.scan-import-row .link-button {
+  min-height: 36px; /* easier to hit with a finger */
+}
+
+.scan-import-row .link-button {
+  margin-block: -8px;
+}
+
+.scan-import-action {
+  min-height: 36px;
+  padding-inline: 16px;
+  font-size: var(--text-body-sm);
+}
+
+.scan-import-dismiss {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.scan-import-track {
+  position: relative;
+  height: 4px;
+  margin: 4px 0;
+  border-radius: var(--radius-full);
+  background: var(--color-bone);
+  overflow: hidden;
+}
+
+.scan-import-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width 120ms linear;
+}
+
+/* The server's check has no steps to count: a short piece of the bar travels along it. */
+.scan-import-track.busy .scan-import-fill {
+  width: 30%;
+  animation: scan-import-busy 1.2s var(--ease-in-out) infinite;
+}
+
+@keyframes scan-import-busy {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-import-track.busy .scan-import-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+@media (pointer: coarse) {
+  .scan-import-dismiss {
+    width: 44px;
+    height: 44px;
+    margin: -12px -12px 0 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scan-import-dismiss:hover {
+    color: var(--color-ink);
+    background: var(--color-bone);
+  }
+}
+
+/* On a narrow phone the title and both buttons do not fit in one row: Upload shows its icon only
+   (its name stays "Upload a scan (.zip)" for screen readers). */
+@media (max-width: 420px) {
+  .scan-import-button {
+    width: 44px;
+    padding: 0;
+  }
+  .scan-import-button-label {
+    display: none;
+  }
+  .page-header:has(.scan-import-button) {
+    gap: 12px;
+  }
+  .page-header-actions .button:not(.scan-import-button) {
+    padding-inline: 16px;
+  }
+}
+
+/* ---------- a part of the page that crashed (components/ErrorBoundary.jsx) ---------- */
+
+.crash {
+  max-width: 36rem;
+}
+
+.crash p {
+  margin-bottom: var(--spacing-24);
+}
+
+.crash-actions,
+/* The 404 sits in the middle of the page, across and (where :has() exists) down: the page
+   becomes a column and the 404 takes the free space above and below it equally. margin-block: auto
+   rather than justify-content: center, so a 404 taller than the screen starts at the top instead of
+   being cut off above it. Without :has() (Firefox < 121) it is centred across only. */
+.page:has(> .not-found) {
+  display: flex;
+  flex-direction: column;
+}
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  text-align: center;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-8);
+}
+
+.not-found p {
+  margin-bottom: var(--spacing-24);
+}
+
+.not-found code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- header on narrow screens ---------- */
+/* Between a phone and a computer (520–600px: a small tablet, a narrow window) the name, both links,
+   EN | DE and light/dark still share one line: the language switch shrinks a little (still 26px
+   per language, over the 24px of WCAG 2.5.8) and the links give up some padding, more in German
+   ("Meine Scans"). Narrower, the header is compact (below). Measured with a touch screen emulated,
+   so the 44px rules of (pointer: coarse) apply. */
+@media (max-width: 600px) {
+  .language-switch button {
+    min-height: 26px;
+    min-width: 24px;
+    padding: 0 3px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .header-tools {
+    gap: 0;
+  }
+  .header {
+    gap: 8px;
+  }
+  .nav a {
+    padding-inline: 6px;
+  }
+}
+
+/* ---------- compact header (a phone) ---------- */
+/* Below the width where the name, both links, EN | DE and light/dark no longer fit on one line in
+   German (the longer language): the mark, EN | DE, light/dark and a menu button with the links
+   (MobileMenu.jsx; its COMPACT_HEADER is this width, change both together). */
+@media (max-width: 519px) {
+  .header {
+    gap: var(--spacing-8);
+    padding-left: max(var(--spacing-16), env(safe-area-inset-left));
+    padding-right: max(var(--spacing-16), env(safe-area-inset-right));
+  }
+  .logo-word,
+  .header > .nav {
+    display: none;
+  }
+  /* The mark in a 44px target; its left edge about in line with the page's text below */
+  .logo {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+  }
+  .logo-mark {
+    display: block;
+  }
+  .header-tools {
+    gap: 2px;
+  }
+  /* The links are in the menu now, so EN | DE has room again: back from the 24px of the narrow
+     header above to a comfortable target (WCAG 2.5.8 asks 24px; 2.5.5 and a thumb 44px). */
+  .language-switch button {
+    min-height: 36px;
+    min-width: 40px;
+    padding: 0 8px;
+    font-size: var(--text-caption);
+    letter-spacing: 0.04em;
+  }
+  .menu-button {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -8px; /* the icon lines up with the page's right edge; the target stays 44px */
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  /* The light/dark switch keeps its 44px target without pulling the menu button over it */
+  .header-tools .theme-toggle {
+    margin-right: 0;
+  }
+  /* The sheet and the dimmed page under the header, down to the screen's bottom. Over the
+     selection and undo bars (20, 30) while it is open. */
+  .header:has(.menu-layer:not([hidden])) {
+    z-index: 40;
+  }
+  .menu-layer:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 1px); /* under the header's hairline */
+    left: 0;
+    right: 0;
+    height: calc(100vh - 56px); /* older browsers */
+    height: calc(100dvh - 56px);
+    overflow: hidden; /* the sheet slides in from under the header, not over it (motion.css) */
+  }
+  .menu-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--color-scrim-glass);
+  }
+  .menu-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--spacing-8) max(12px, env(safe-area-inset-right)) var(--spacing-16) max(12px, env(safe-area-inset-left));
+    background: var(--color-canvas);
+    border-bottom: 1px solid var(--color-bone);
+    box-shadow: 0 24px 48px -24px rgba(24, 16, 17, 0.28);
+  }
+  /* Large rows (48px), the text in line with the page's; the page you are on has the header's
+     amber pill with its edge (not colour alone, WCAG 1.4.11), as on a wide screen. */
+  .menu-sheet a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    font-size: var(--text-subheading);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+  .menu-sheet a.active {
+    font-weight: 600;
+    background: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--color-accent-edge);
+  }
+  /* About: a quieter third link, a little apart */
+  .menu-sheet a.menu-secondary {
+    min-height: 44px;
+    margin-top: var(--spacing-8);
+    font-size: var(--text-body);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--color-dim);
+  }
+  .menu-sheet a.menu-secondary.active {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}
+@media (max-width: 519px) and (hover: hover) and (pointer: fine) {
+  .menu-button:hover {
+    background: var(--color-parchment);
+  }
+  .menu-sheet a:not(.active):hover {
+    background: var(--color-parchment);
+  }
+}
+
+/* The menu button's two lines turn into a cross while the menu is open (turned in motion.css). */
+.menu-line {
+  transform-origin: 12px 12px;
+}
+.menu-button[aria-expanded="true"] .menu-line-top {
+  transform: rotate(45deg) translateY(3.5px);
+}
+.menu-button[aria-expanded="true"] .menu-line-bottom {
+  transform: rotate(-45deg) translateY(-3.5px);
+}
+
+/* The RoomReset mark (BrandMark.jsx): the colours of the tab icon (public/favicon.svg), by the
+   page's light/dark switch. Outlines are strokes under the fill (paint-order), so the shapes keep
+   their size; thicker where the mark is small. */
+.brand-mark-back,
+.brand-mark-front {
+  stroke-width: 42;
+  stroke-linejoin: miter;
+  paint-order: stroke;
+}
+.brand-mark-small .brand-mark-back,
+.brand-mark-small .brand-mark-front {
+  stroke-width: 75;
+}
+.brand-mark-back {
+  fill: #2a2010;
+  stroke: #ffb627;
+}
+.brand-mark-front {
+  fill: #000000;
+  stroke: #ffffff;
+}
+.brand-mark-from {
+  stop-color: #ffb627;
+}
+.brand-mark-to {
+  stop-color: #ffffff;
+}
+.brand-mark-head {
+  fill: #ffffff;
+}
+:root[data-theme="dark"] .brand-mark-front {
+  fill: #f5f5f7;
+  stroke: #181011;
+}
+:root[data-theme="dark"] .brand-mark-to {
+  stop-color: #181011;
+}
+:root[data-theme="dark"] .brand-mark-head {
+  fill: #181011;
+}
+
+/* ---------- Share on a scan's page (components/ShareScan.jsx) ---------- */
+/* The panel is a .download-popover (same look and motion); these are its contents. */
+.header-corner {
+  display: flex;
+  gap: var(--spacing-8);
+  align-items: flex-start;
+}
+.share-button {
+  gap: 6px;
+}
+.share-panel {
+  width: min(18rem, calc(100vw - 32px));
+  gap: var(--spacing-8);
+  padding: var(--spacing-16);
+}
+.share-panel .share-title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.share-qr {
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 8px; /* the white quiet zone stays: it is part of the code */
+}
+.share-panel .share-hint {
+  margin: 0;
+  font-size: var(--text-caption);
+}
+.share-url input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-field-border); /* a text field: an edge of 3:1 (WCAG 1.4.11) */
+  border-radius: 8px;
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}

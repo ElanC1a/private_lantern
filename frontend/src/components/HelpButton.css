@@ -1,0 +1,270 @@
+/* The "?" button and its tutorial dialog (HelpButton.jsx).
+   The button has two tones: .help-page follows the theme (white, bone border, ink icon);
+   .help-dark is the dark glass of the viewer's buttons (ScanViewer.css .viewer-tool), for use
+   over the camera image, which is dark in both themes. The dialog always follows the theme. */
+
+.help {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* ---------- the button ---------- */
+
+.help-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* A finger-sized target (44px) around the 36px circle. */
+.help-button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+
+@media (hover: hover) {
+  .help-page .help-button:hover {
+    background: var(--color-parchment);
+  }
+}
+
+.help.open .help-button {
+  border-color: var(--color-ink);
+}
+
+/* Not opened yet on this device: a small dot, like an unread mark. */
+.help-new {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--color-canvas);
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+.help-dark .help-button {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(24, 16, 17, 0.62); /* without the blur (lite mode, index.css) the icon still reads */
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: #fff;
+}
+
+.help-dark.open .help-button {
+  border-color: #fff;
+}
+
+.help-dark .help-new {
+  border-color: #181011;
+  background: #fff;
+}
+
+/* The page's focus ring is ink, which is dark in light mode: on dark glass it is white. */
+.help-dark > .help-button:focus-visible {
+  outline-color: #fff;
+}
+
+/* Touch screens: a finger-sized "?" (44px, as the viewer's buttons). */
+@media (pointer: coarse) {
+  .help-button {
+    width: 44px;
+    height: 44px;
+  }
+  /* already finger-sized: no target round it (it reached over the row above, New scan's list) */
+  .help-button::after {
+    content: none;
+  }
+}
+
+/* ---------- the dialog ---------- */
+
+/* The whole screen: the dimmed backdrop, the card in its middle. The same for the native
+   <dialog> (whose own sizes and ::backdrop are undone here) and the fallback <div>. Its colours
+   are set again, as it may sit inside the camera view (white text, taps let through).
+   The layer itself is the backdrop, not ::backdrop: the fallback <div> has none, and ::backdrop
+   does not see the page's colour tokens in browsers before 2024 (Chrome 122, Safari 17.4). */
+.help-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* the fallback: above the header (10) and the scanning views (20) */
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(var(--spacing-16), env(safe-area-inset-top)) max(var(--spacing-16), env(safe-area-inset-right))
+    max(var(--spacing-16), env(safe-area-inset-bottom)) max(var(--spacing-16), env(safe-area-inset-left));
+  border: 0;
+  background: var(--color-scrim);
+  color: var(--color-ink);
+  font-size: var(--text-body-sm);
+  line-height: 1.5;
+  text-align: left;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  cursor: default;
+}
+
+dialog.help-layer[open],
+div.help-layer:not([hidden]) {
+  display: flex;
+}
+
+.help-layer::backdrop {
+  background: transparent; /* the layer itself is the backdrop */
+}
+
+/* The page behind blurred as well as dimmed (a lighter tint then), where the browser can blur and
+   the device is not in lite mode (index.css). Not when `contained`: in the AR view the camera
+   image is not part of the page, so there is nothing to blur but the few controls over it, and
+   the solid dim scrim reads as meant. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root:not([data-lite]) .help-layer:not(.help-contained) {
+    background: var(--color-scrim-glass);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* Less transparency asked for (a system setting): the solid dim scrim, as without blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-lite]) .help-layer:not(.help-contained) {
+    background: var(--color-scrim);
+  }
+}
+
+.help-card {
+  container: help-card / inline-size; /* its sections go into two columns when wide (help.css) */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh; /* older browsers, without dvh or min() */
+  max-height: min(85dvh, 100%);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .help-card {
+  background: var(--color-parchment); /* one step up from the black page */
+}
+
+.help-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  padding: var(--spacing-16) var(--spacing-16) var(--spacing-8) var(--spacing-24);
+}
+
+.help-title {
+  margin: 6px 0 0;
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.help-title:focus {
+  outline: none; /* focused only to start the reader here; it is not a control */
+}
+
+.help-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--spacing-24) var(--spacing-24);
+}
+
+/* Broader on a computer: a tablet's width gives the text room, a wide screen two columns of it
+   (help.css), so a tutorial reads as a sheet rather than a long narrow scroll. */
+@media (min-width: 720px) {
+  .help-card {
+    max-width: 640px;
+  }
+}
+
+@media (min-width: 960px) {
+  .help-card {
+    max-width: min(880px, 90vw);
+  }
+  .help-head {
+    padding: var(--spacing-24) var(--spacing-24) var(--spacing-8) var(--spacing-32);
+  }
+  .help-body {
+    padding: 0 var(--spacing-32) var(--spacing-32);
+  }
+}
+
+@media (max-width: 480px) {
+  .help-head {
+    padding-left: var(--spacing-16);
+  }
+  .help-body {
+    padding: 0 var(--spacing-16) var(--spacing-16);
+  }
+}
+
+.help-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .help-close:hover {
+    background: var(--color-parchment);
+    color: var(--color-ink);
+  }
+  :root[data-theme="dark"] .help-close:hover {
+    background: var(--color-bone);
+  }
+}
+
+/* The ink focus ring, also where the dialog sits inside the camera view (whose ring is white). */
+.help-layer.help-layer :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.help-body:focus-visible {
+  outline-offset: -2px; /* inside: the card clips what is outside it */
+}

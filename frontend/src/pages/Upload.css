@@ -1,0 +1,236 @@
+.upload {
+  max-width: 720px;
+}
+
+.upload-intro {
+  margin-bottom: var(--spacing-32);
+  font-size: var(--text-body-lg);
+}
+
+/* The server's rules could not be loaded: said above the form, which stays disabled. */
+.upload-rules-error {
+  margin: calc(-1 * var(--spacing-16)) 0 var(--spacing-24);
+}
+
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  align-items: flex-start;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 100%;
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+}
+
+.field input {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px; /* 16px or more, so iPhones don't zoom in when you tap the field */
+  font-weight: 400;
+  color: var(--color-ink);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  transition: border-color 150ms ease;
+}
+
+/* The ring of a focused field: its border turns ink and doubles (a 1px change alone is hard to see). */
+.field input:focus {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  outline: none;
+}
+
+.field input::placeholder {
+  color: var(--color-dim);
+}
+
+.upload-pickers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-16);
+  width: 100%;
+}
+
+/* ---------- file picker ---------- */
+
+.file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 150px;
+  padding: var(--spacing-24) var(--spacing-16);
+  justify-content: center;
+  text-align: center;
+  border: 1px dashed var(--color-dim);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+/* The real <input> is hidden from sight but not from the keyboard or a screen reader (display:
+   none would take it out of the Tab order: no way to pick a video without a mouse). Tab lands on
+   it, Enter or Space opens the file chooser, and the whole box shows the focus ring. */
+.file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.file-picker {
+  position: relative;
+}
+
+.file-picker:focus-within {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.file-picker.dragging {
+  border-color: var(--color-ink);
+  background: var(--color-parchment);
+}
+
+.file-picker.has-file {
+  border-style: solid;
+  border-color: var(--color-ink);
+}
+
+.file-picker.invalid {
+  border-color: var(--color-error);
+}
+
+.file-picker-label {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.file-picker-hint {
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+}
+
+.file-picker-file {
+  font-size: var(--text-body-sm);
+  color: var(--color-ink);
+  word-break: break-all;
+}
+
+.file-picker-warning {
+  font-size: var(--text-body-sm);
+  color: var(--color-ink);
+}
+
+.file-picker-warning::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #d4a017; /* the warning badge's "low" dot (App.css) */
+}
+
+/* "Checking the video…" turns into the result in place; with no result it takes no gap. */
+.file-picker-hint:empty {
+  margin-top: -6px;
+}
+
+.file-picker-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A video that cannot be used: said under the box (outside its label, FilePicker.jsx). Empty
+   (and no height) while there is nothing to say. */
+.file-picker-error {
+  font-size: var(--text-body-sm);
+  color: var(--color-error);
+}
+
+.file-picker-error:not(:empty) {
+  margin-top: var(--spacing-8);
+}
+
+/* Why Upload cannot be pressed yet, close under it (the form's gap is 24px). */
+.upload-why {
+  margin-top: calc(var(--spacing-8) - var(--spacing-24));
+  font-size: var(--text-body-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .file-picker:hover {
+    border-color: var(--color-ink);
+    background: var(--color-parchment);
+  }
+}
+
+/* ---------- progress ---------- */
+
+.upload-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-48);
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-parchment);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width 120ms linear;
+}
+
+.processing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-body-sm);
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-bone);
+  border-top-color: var(--color-ink);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

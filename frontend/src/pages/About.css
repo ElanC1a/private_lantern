@@ -1,0 +1,74 @@
+/* A text page: a narrower column than the scan pages, so lines stay easy to read. */
+.about {
+  max-width: 640px;
+}
+
+.about-lead {
+  font-size: var(--text-body-lg);
+  color: var(--color-charcoal);
+}
+
+.about section {
+  margin-top: var(--spacing-48);
+}
+
+.about section > h2 {
+  margin-bottom: var(--spacing-16);
+}
+
+/* ---------- how it works ---------- */
+
+.about-steps {
+  list-style: none;
+}
+
+.about-steps li {
+  display: flex;
+  gap: var(--spacing-16);
+  padding: var(--spacing-16) 0;
+  border-top: 1px solid var(--color-bone);
+}
+
+.about-step-number {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-parchment);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: 28px;
+  text-align: center;
+}
+
+.about-steps h3 {
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+}
+
+.about-steps p,
+.about-team dd {
+  color: var(--color-dim);
+}
+
+/* ---------- team ---------- */
+
+.about-team > div {
+  display: flex;
+  gap: var(--spacing-16);
+  padding: 12px 0;
+  border-top: 1px solid var(--color-bone);
+}
+
+.about-team dt {
+  flex-shrink: 0;
+  width: 96px;
+  font-weight: 600;
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-48);
+}

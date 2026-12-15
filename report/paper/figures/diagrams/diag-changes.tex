@@ -1,0 +1,24 @@
+\documentclass[border=1pt]{standalone}
+\input{diagstyle}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm]
+\input{pipe}
+\def\N{18}
+\node[ks] (a) at (0,0) {\textbf{Align} after onto before};
+\node[n] at (\N,0) {AR: scale 1, yaw every 2$^\circ$, floor-plan FFT, ICP;\\classic: ICP from 16 yaws; ambiguous fits refused};
+\node[s] (b) at (0,-9) {\textbf{Compare both ways}};
+\node[n] at (\N,-9) {unmatched: no partner within\\max(cell, 1.5 spacing, 3\,$\sigma$ of both points)};
+\node[s] (c) at (0,-18) {\textbf{Floor band, cluster, coverage}};
+\node[n] at (\N,-18) {drop the local floor; clusters $\ge$\,10 points;\\only where both scans filmed the floor plan};
+\node[s, dashed] (d) at (0,-27) {\textbf{Camera + floor checks}};
+\node[n] at (\N,-27) {free space behind a candidate from 2 views;\\local floor fit. \emph{Benchmark and debugger only}};
+\node[ks] (e) at (0,-36) {\textbf{Pair moves}};
+\node[n] at (\N,-36) {similar size and shape at any turn;\\each needs a \emph{unique} partner};
+\node[s, fill=ink, draw=ink] (f) at (0,-45) {\textcolor{white}{{\color{okorange}$\blacklozenge$}\,moved\enspace{\color{okverm}$\circ$}\,missing\enspace{\color{oksky}$\bullet$}\,new}};
+\node[n] at (\N,-45) {\emph{uncertain} if mostly gap fill;\\named by size or by the object detector};
+\draw[arr] (a.south) -- (b.north); \draw[arr] (b.south) -- (c.north);
+\draw[darr, muted] (c.south) -- (d.north); \draw[darr, muted] (d.south) -- (e.north);
+\draw[arr] (c.west) -- ++(-2.5,0) |- (e.west);
+\draw[arr] (e.south) -- (f.north);
+\end{tikzpicture}
+\end{document}

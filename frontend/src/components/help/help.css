@@ -1,0 +1,175 @@
+/* The tutorials' contents (parts.jsx). The swatches' and hints' colours are not here: parts.jsx
+   takes them from the scanning views' own (components/scan/), so the legend looks like what it
+   explains. */
+
+.help-flow > p,
+.help-section > p {
+  margin: 0 0 var(--spacing-8);
+}
+
+.help-flow > p {
+  color: inherit;
+}
+
+.help-section {
+  margin-top: var(--spacing-16);
+  padding-top: var(--spacing-16);
+  border-top: 1px solid var(--color-bone);
+}
+
+/* A wide card (a computer: HelpButton.css): the sections in two columns, read down the first,
+   then the second (the order they are in the page), the opening lines across both. Each section
+   stays whole. Where container queries are missing, one column, as on a phone. */
+@container help-card (min-width: 720px) {
+  .help-flow {
+    column-count: 2;
+    column-gap: var(--spacing-48);
+  }
+  .help-flow > p {
+    column-span: all;
+    max-width: 68ch;
+  }
+  .help-flow > p:last-of-type {
+    margin-bottom: var(--spacing-16);
+  }
+  /* the rule over each section at the top of both columns alike: its space below, not above (a
+     column drops the margin at its top, so the two would not line up) */
+  .help-section {
+    break-inside: avoid;
+    margin: 0 0 var(--spacing-16);
+  }
+}
+
+.help-label {
+  margin: 0 0 var(--spacing-8);
+  line-height: 1.4;
+}
+
+.help-body ol {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.help-body ol li + li {
+  margin-top: 4px;
+}
+
+.help-body strong {
+  font-weight: 600;
+}
+
+/* ---------- legend rows ---------- */
+
+.help-legend {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 var(--spacing-8);
+  padding: 0;
+  list-style: none;
+}
+
+.help-legend li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.help-swatch-cell {
+  display: flex;
+  padding-top: 1px;
+}
+
+/* The camera image: dark in both themes, as it is on screen. */
+.help-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: #302023; /* DESIGN.md Aubergine Black */
+}
+
+:root[data-theme="dark"] .help-swatch {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.help-swatch i {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------- hints, as over the camera (scan/HintPill.jsx, compact) ---------- */
+
+.help-hints {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 var(--spacing-8);
+  padding: 0;
+  list-style: none;
+}
+
+.help-hints li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+:root[data-theme="dark"] .help-hints .scan-pill:not(.warn):not(.ok) {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.help-why {
+  color: var(--color-dim);
+}
+
+/* ---------- a list of terms (the video requirements) ---------- */
+
+.help-terms {
+  display: grid;
+  gap: var(--spacing-8);
+  margin: 0;
+}
+
+.help-terms > div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: var(--spacing-8);
+}
+
+.help-terms dt {
+  font-weight: 600;
+}
+
+.help-terms dd {
+  margin: 0;
+  color: var(--color-charcoal);
+}
+
+@media (max-width: 480px) {
+  .help-terms > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* ---------- where the "?" sits ---------- */
+
+/* Before a scan: the short line and the "?" side by side. */
+.help-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+.help-row > p {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding-top: 6px; /* the text's first line centred on the 36px button */
+}
+
+/* While scanning: top right over the camera, opposite the status (components/scan/scan.css). */

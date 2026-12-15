@@ -1,0 +1,22 @@
+\documentclass[border=1pt]{standalone}
+\input{diagstyle}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm]
+\input{pipe}
+\def\N{18}
+\node[s] (a) at (0,0) {\textbf{Phone (WebXR)}: pose, lens, depth};
+\node[n] at (\N,0) {keyframe every 12\,cm or 5$^\circ$ if sharp;\\depth-only frames $\approx$\,4/s (160\,px, $\le$\,6\,m)};
+\node[s] (b) at (0,-9) {\textbf{SIFT triangulation}, poses fixed};
+\node[n] at (\N,-9) {match only views that overlap ($\le$\,20 pairs per\\frame); no pose estimation from scratch};
+\node[ks] (c) at (0,-18) {\textbf{Drift check}: 1 bundle adjustment};
+\node[n] at (\N,-18) {kept only if the depth maps agree with it\\better than with the phone's poses};
+\node[ks] (d) at (0,-27) {\textbf{Depth calibration} per band};
+\node[n] at (\N,-27) {SIFT/phone depth ratio; applied only if a\\held-out half of the points confirms it};
+\node[ks] (e) at (0,-36) {\textbf{TSDF fusion}, 3\,cm, sparse};
+\node[n] at (\N,-36) {tiers, each point with its standard error:\\{\color{okblue}$\bullet$}\,core 2\,cm\enspace{\color{okorange}$\bullet$}\,gap 10\,cm\enspace{\color{okpink}$\bullet$}\,last resort 25\,cm};
+\node[s] (f) at (0,-45) {\textbf{Room-map cut}, floor rule};
+\node[n] at (\N,-45) {outline from walls or tall cells + 30\,cm;\\removes at most 40\% of the points};
+\node[s, fill=ink, draw=ink] (g) at (0,-54) {\textcolor{white}{\textbf{Room model}: metres, $\le$\,100k pts}};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[arr] (\u.south) -- (\v.north);
+\end{tikzpicture}
+\end{document}

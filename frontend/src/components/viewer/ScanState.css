@@ -1,0 +1,250 @@
+/* ---------- a scan that is not ready, or cannot be loaded (ScanState.jsx) ---------- */
+
+/* What happened and what to do on the left, the picture on the right; on a phone the words come
+   first. With the model so far (a 3D preview) the picture gets the larger share. */
+.scan-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--spacing-32);
+  align-items: start;
+  margin-top: var(--spacing-16);
+}
+
+.scan-state.has-model {
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+}
+
+@media (max-width: 800px) {
+  .scan-state,
+  .scan-state.has-model {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-24);
+  }
+}
+
+.state-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  min-width: 0;
+}
+
+.state-text h2 {
+  font-size: var(--text-subheading);
+  line-height: 1.3;
+}
+
+.scan-unavailable .state-text h1 {
+  font-size: var(--text-heading);
+  line-height: 1.2;
+}
+
+.state-reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.state-reason p,
+.state-weak,
+.state-note {
+  overflow-wrap: anywhere;
+}
+
+.state-note {
+  font-size: var(--text-body-sm);
+}
+
+.state-weak {
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  font-size: var(--text-body-sm);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
+/* the bar (ProgressBar.jsx; its own styles live with the Upload page) */
+.scan-state .progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  margin-bottom: 6px;
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-state .progress-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-bone);
+  overflow: hidden;
+}
+
+.scan-state .progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width var(--motion-slow, 320ms) var(--ease-out);
+}
+
+/* the numbers: a term on the left, its value on the right */
+.state-facts {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-body-sm);
+}
+
+.state-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-bone);
+}
+
+.state-facts > div:first-child {
+  border-top: 1px solid var(--color-bone);
+}
+
+.state-facts dt {
+  color: var(--color-dim);
+}
+
+.state-facts dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the picture ---------- */
+
+.state-art,
+.state-model {
+  min-width: 0;
+}
+
+.state-art .state-room {
+  max-width: 560px;
+}
+
+.state-caption,
+.state-model figcaption {
+  margin-top: var(--spacing-8);
+  font-size: var(--text-body-sm);
+}
+
+.state-model-view.viewer-canvas {
+  height: min(520px, 65vh);
+}
+
+@media (max-width: 800px) {
+  .state-art .state-room {
+    max-width: none;
+  }
+  .state-model-view.viewer-canvas {
+    height: min(380px, 55vh);
+  }
+}
+
+/* ---------- the two scans of a comparison ---------- */
+
+.state-pair {
+  margin-top: var(--spacing-48);
+}
+
+.state-pair > h2 {
+  margin-bottom: var(--spacing-16);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+.state-pair-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+@media (max-width: 560px) {
+  .state-pair-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.state-recording {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--spacing-16);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+}
+
+.state-recording.is-weak {
+  border-color: var(--color-accent);
+}
+
+.state-recording h3 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-body-lg);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.state-recording h3 a {
+  color: var(--color-ink);
+}
+
+.state-side {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+.state-flag {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+/* a still picture of a scan (PointSnapshot.jsx), or the bare room when it has none */
+.snapshot {
+  position: relative;
+  min-width: 0;
+}
+
+.snapshot-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  background: var(--color-parchment);
+  color: var(--color-ink); /* the dots' colour for a scan without colours */
+}
+
+.snapshot-missing .state-room {
+  aspect-ratio: 4 / 3;
+}
+
+.snapshot-note {
+  margin-top: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-dim);
+}

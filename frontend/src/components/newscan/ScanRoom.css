@@ -1,0 +1,565 @@
+/* The New scan page's background room (ScanRoom.jsx). Decorative and behind everything, never
+   clickable: the whole screen behind the poster (a computer or tablet; Scan.css). The turning
+   CSS 3D room has its own stylesheet (Room3D.css); this one is the box both drawings share, the
+   flat SVG room and the notes on both.
+
+   As everywhere (motion.css), the SVG room's end state is what shows without motion: the finished
+   drawing of the chosen way. The arrival of each way's points is added on top, only with full
+   motion and outside lite mode. Dot sizes are in the drawing's units (px of the viewBox):
+   --dot is a "sent" (green) dot's diameter; amber is 0.55 of it, blue 1.6 with a white ring inside
+   a dark rim (components/scan/dotStyles.js). */
+
+.scan-room {
+  --dot: 2.6px;
+  --dot-rim: rgba(10, 15, 31, 0.6);
+  --dot-rim-strong: rgba(10, 15, 31, 0.85);
+  --dot-grey: var(--color-ink);
+  --room-line: var(--color-ink);
+  /* The whole screen, behind everything, under the (see-through) header too, and fixed: it
+     stays while the page scrolls, and runs past no edge. Where in it the room itself stands:
+     --focus-*, set by the page (Scan.css). */
+  position: fixed;
+  inset: 0;
+  z-index: -2; /* behind the page, out of its way */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .scan-room {
+  --dot-rim: rgba(0, 0, 0, 0.7);
+  --dot-rim-strong: rgba(0, 0, 0, 0.9);
+}
+
+
+/* Where the room stands: a size container both drawings scale to. --room-zoom (the page's) lets
+   the room run past it, out to the screen's edges. */
+.scan-room-focus {
+  position: absolute;
+  top: var(--focus-top, 0px);
+  right: var(--focus-right, 0px);
+  bottom: var(--focus-bottom, 0px);
+  left: var(--focus-left, 0px);
+  container-type: size; /* the 3D room scales to it (Room3D.css) */
+}
+
+/* The flat room: a box with the drawing's proportions (--ratio, ScanRoom.jsx), as large as fits
+   the focus box, in its middle; the notes stand in it at percentages. Without container units
+   (iOS 15) as wide as the focus box. Centred by margins (percentages of the width, also
+   vertically), not a transform. */
+.scan-room-flat {
+  --flat-w: calc(100% * var(--room-zoom, 1));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--flat-w);
+  aspect-ratio: var(--ratio);
+  margin: calc(var(--flat-w) / var(--ratio) / -2) 0 0 calc(var(--flat-w) / -2);
+}
+
+@supports (width: 1cqh) {
+  .scan-room-flat {
+    --flat-w: calc(min(100cqw, 100cqh * var(--ratio)) * var(--room-zoom, 1));
+  }
+}
+
+.scan-room-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scan-room-svg path,
+.scan-room-svg line {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.scan-room-outline path {
+  stroke: var(--room-line);
+  stroke-opacity: 0.16;
+  stroke-width: 0.85px;
+}
+
+/* ---------- the notes (RoomNote.jsx) ----------
+   A callout: the sample dot (in a thin ring) where the note points, a leader up and to the side,
+   a small label on a chip of the page colour, so it reads over the dots (10.5px mono at 4.5:1 or
+   more on the chip). The flat room places each at its slot; the 3D room in its scene, where it
+   moves by fractions of a pixel as the room turns: so no hairlines (1.5px), and there the label
+   a little larger (Room3D.css), as small print would shimmer. */
+.scan-room-note-at {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.room-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  color: var(--color-ink);
+}
+
+.room-note-dot {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.room-note-dot > i {
+  display: block;
+}
+
+.room-note[data-kind="grey"] .room-note-dot > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0.5;
+}
+
+/* the metre grid: a cross where two grid lines meet */
+.room-note[data-kind="metre"] .room-note-dot {
+  border-style: dashed;
+}
+.room-note[data-kind="metre"] .room-note-dot > i {
+  width: 10px;
+  height: 10px;
+  background:
+    linear-gradient(var(--color-accent-text), var(--color-accent-text)) center / 1.5px 100% no-repeat,
+    linear-gradient(var(--color-accent-text), var(--color-accent-text)) center / 100% 1.5px no-repeat;
+}
+
+.room-note-leader {
+  position: absolute;
+  bottom: 9px;
+  left: 6px;
+  overflow: visible;
+}
+
+.room-note-leader path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.room-note-label {
+  position: absolute;
+  bottom: 23px;
+  left: 42px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  font: 500 10.5px/1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.room-note[data-side="left"] .room-note-leader {
+  left: auto;
+  right: 6px;
+  transform: scaleX(-1);
+}
+.room-note[data-side="left"] .room-note-label {
+  left: auto;
+  right: 42px;
+}
+
+/* A portrait screen: the room stands in the headline's narrow column (Scan.css), so each label
+   goes towards the room's middle (data-narrow-side), not out over the block of words. */
+@media (max-aspect-ratio: 1/1) {
+  .room-note[data-side] .room-note-leader {
+    left: 6px;
+    right: auto;
+    transform: none;
+  }
+  .room-note[data-side] .room-note-label {
+    left: 42px;
+    right: auto;
+  }
+  .room-note[data-narrow-side^="left"] .room-note-leader {
+    left: auto;
+    right: 6px;
+    transform: scaleX(-1);
+  }
+  .room-note[data-narrow-side^="left"] .room-note-label {
+    left: auto;
+    right: 42px;
+  }
+  /* below the dot: the leader turned down, the label under it */
+  .room-note[data-narrow-side$="-down"] .room-note-leader {
+    top: 9px;
+    bottom: auto;
+    transform: scaleY(-1);
+  }
+  .room-note[data-narrow-side="left-down"] .room-note-leader {
+    transform: scale(-1, -1);
+  }
+  .room-note[data-narrow-side$="-down"] .room-note-label {
+    top: 23px;
+    bottom: auto;
+  }
+}
+
+/* A box too small for words: the notes go (the "?" tutorials say what the dots mean). An extra
+   where the browser has container queries. */
+@container (max-height: 190px) {
+  .room-note {
+    display: none;
+  }
+}
+
+/* ---------- the dots, by state ---------- */
+
+.scan-room-dots .core {
+  stroke: var(--dot-sent);
+  stroke-width: calc(var(--dot) * 0.74);
+}
+
+/* Upload: grey points of the finished model. */
+.scan-room-dots[data-s="grey"] .core {
+  stroke: var(--dot-grey);
+  stroke-opacity: 0.42;
+  stroke-width: calc(var(--dot) * 0.8);
+}
+
+/* Amber: the phone saw it, not sent. Small, faint, no edge. */
+.scan-room-dots[data-s="seen"] .core {
+  stroke: var(--dot-seen);
+  stroke-width: calc(var(--dot) * 0.55);
+}
+
+/* Green: sent / new. A dark rim, so it holds on a light page. */
+.scan-room-dots[data-s="sent"] .rim {
+  stroke: var(--dot-rim);
+  stroke-width: var(--dot);
+}
+.scan-room-dots[data-s="sent"] .ring {
+  stroke: var(--dot-sent);
+  stroke-width: calc(var(--dot) * 0.74);
+}
+
+/* Blue: confirmed / in the model. Large, a white ring inside a dark rim. */
+.scan-room-dots[data-s="confirmed"] .rim {
+  stroke: var(--dot-rim-strong);
+  stroke-width: calc(var(--dot) * 1.6);
+}
+.scan-room-dots[data-s="confirmed"] .ring {
+  stroke: #fff;
+  stroke-width: calc(var(--dot) * 1.18);
+}
+.scan-room-dots[data-s="confirmed"] .core {
+  stroke: var(--dot-confirmed);
+  stroke-width: calc(var(--dot) * 0.77);
+}
+
+/* ---------- AR: metres ---------- */
+
+.scan-room-grid {
+  stroke: var(--room-line);
+  stroke-opacity: 0.22;
+  stroke-width: 0.7px;
+  stroke-dasharray: 0.02 0.025; /* of pathLength 1: a dotted metre line */
+}
+
+.scan-room-dim {
+  stroke: var(--color-accent-text);
+  stroke-width: 1.1px;
+}
+
+.scan-room-size {
+  fill: var(--color-accent-text);
+  font: 600 9px var(--font-sans);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* Upload's "processing" line: only seen while it moves (below). */
+.scan-room-sweep {
+  stroke: var(--room-line);
+  stroke-width: 0.8px;
+  opacity: 0;
+}
+
+/* ---------- arrival (full motion only) ----------
+   Each way's drawing is a new element (keyed), so this plays when the page opens and when the
+   way changes. The points come in bucket by bucket from the left (--b, 0–7), like a camera
+   passing along the walls, quickly: the whole room is there about half a second after the way
+   is chosen:
+   - upload: a line crosses the room (the server working), then the grey points develop;
+   - live: points come in green and turn blue a moment later (the server's model);
+   - AR: points come in at once amber (the phone sees them), turn green (sent), then blue.
+   The room's edges draw in once, when the page opens. Transform and opacity, and the dots'
+   stroke colour and width: a few hundred dots in some 60 paths. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .scan-room-outline path {
+    stroke-dasharray: 1;
+    animation: scan-room-draw 500ms var(--ease-out) calc(var(--n) * 45ms) backwards;
+  }
+
+  /* upload */
+  :root:not([data-lite]) .scan-room-sweep {
+    animation: scan-room-sweep 450ms var(--ease-in-out);
+  }
+  :root:not([data-lite]) .scan-room[data-mode="upload"] .scan-room-dots {
+    animation: scan-room-appear 220ms var(--ease-out) calc(60ms + var(--b) * 35ms) backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="upload"] .scan-room-dots .core {
+    animation: scan-room-grow 220ms var(--ease-out) calc(60ms + var(--b) * 35ms) backwards;
+  }
+
+  /* live */
+  :root:not([data-lite]) .scan-room[data-mode="live"] .scan-room-dots {
+    animation: scan-room-appear 200ms var(--ease-out) calc(var(--b) * 40ms) backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="live"] .scan-room-dots[data-s="confirmed"] path {
+    animation: scan-room-from 220ms var(--ease-out) calc(var(--b) * 40ms + 180ms) backwards;
+  }
+
+  /* AR */
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-dots {
+    animation: scan-room-appear var(--motion-fast) var(--ease-out) calc(var(--b) * 40ms) backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-dots[data-s="sent"] path {
+    animation: scan-room-from 200ms var(--ease-out) calc(var(--b) * 40ms + 150ms) backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-dots[data-s="confirmed"] path {
+    animation: scan-room-from-two 520ms linear calc(var(--b) * 40ms) backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-grid {
+    animation: scan-room-draw 400ms var(--ease-out) 150ms backwards;
+  }
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-dim,
+  :root:not([data-lite]) .scan-room[data-mode="xr"] .scan-room-size {
+    animation: motion-fade-in var(--motion-slow) var(--ease-out) 450ms backwards;
+  }
+
+  /* Where each layer of a dot starts from (scan-room-from, -from-two): its earlier state. */
+  /* live: green first */
+  .scan-room[data-mode="live"] .scan-room-dots[data-s="confirmed"] .rim {
+    --a-colour: var(--dot-rim);
+    --a-width: var(--dot);
+  }
+  .scan-room[data-mode="live"] .scan-room-dots[data-s="confirmed"] .ring,
+  .scan-room[data-mode="live"] .scan-room-dots[data-s="confirmed"] .core {
+    --a-colour: var(--dot-sent);
+    --a-width: calc(var(--dot) * 0.74);
+  }
+  /* AR: amber first (no rim, no ring), then green */
+  .scan-room[data-mode="xr"] .scan-room-dots .rim,
+  .scan-room[data-mode="xr"] .scan-room-dots .ring {
+    --a-colour: var(--dot-seen);
+    --a-width: 0px;
+  }
+  .scan-room[data-mode="xr"] .scan-room-dots .core {
+    --a-colour: var(--dot-seen);
+    --a-width: calc(var(--dot) * 0.55);
+  }
+  .scan-room[data-mode="xr"] .scan-room-dots .rim {
+    --b-colour: var(--dot-rim);
+    --b-width: var(--dot);
+  }
+  .scan-room[data-mode="xr"] .scan-room-dots .ring,
+  .scan-room[data-mode="xr"] .scan-room-dots .core {
+    --b-colour: var(--dot-sent);
+    --b-width: calc(var(--dot) * 0.74);
+  }
+
+  /* A note: its dot first, the leader draws out of it, then the label. Each way's notes are new
+     elements (keyed), so this plays when the page opens (after the points) and when the way
+     changes. */
+  :root:not([data-lite]) .room-note-dot {
+    animation: motion-pop-in var(--motion-slow) var(--ease-out) var(--note-delay, 350ms) backwards;
+  }
+  :root:not([data-lite]) .room-note-leader path {
+    stroke-dasharray: 1;
+    animation: scan-room-draw var(--motion-slow) var(--ease-out) calc(var(--note-delay, 350ms) + 120ms) backwards;
+  }
+  :root:not([data-lite]) .room-note-label {
+    animation: motion-fade-in var(--motion-base) var(--ease-out) calc(var(--note-delay, 350ms) + 320ms) backwards;
+  }
+}
+
+/* Less motion: the new way's room fades in, nothing moves or grows. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-lite]) .scan-room-mode {
+    animation: motion-fade-in var(--motion-base) ease;
+  }
+}
+
+@keyframes scan-room-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes scan-room-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scan-room-grow {
+  from {
+    stroke-width: 0;
+  }
+}
+
+@keyframes scan-room-from {
+  from {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+}
+
+@keyframes scan-room-from-two {
+  0%,
+  28% {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+  40%,
+  70% {
+    stroke: var(--b-colour);
+    stroke-width: var(--b-width);
+  }
+}
+
+@keyframes scan-room-sweep {
+  0% {
+    opacity: 0.5;
+    transform: translateX(0);
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--distance));
+  }
+}
+
+/* ---------- "Pause animation" / "Play animation" (ScanRoom.jsx RoomPause) ----------
+   Under the headline, set as the page's small print (the ways' numbers and tags, ModeScale.css):
+   a round icon and its word in small monospaced capitals, saying what a press does next. While
+   the room stands still the circle fills with ink and shows a triangle (its hairline is 3:1 or
+   more either way, WCAG 1.4.11); the two icons cross-fade (below, full motion only). */
+.room-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin-top: var(--spacing-24);
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  /* on a feathered field of the page colour, as the reason above it (Scan.css): the room turns
+     under it, never through its word */
+  background: var(--color-canvas);
+  box-shadow: 0 0 12px 8px var(--color-canvas);
+  color: var(--color-dim);
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.room-pause-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 50%;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.room-pause-icon svg {
+  overflow: visible;
+}
+
+.room-pause-bars {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+}
+
+.room-pause-play {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.8px;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.room-pause-bars,
+.room-pause-play {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.room-pause[data-paused] .room-pause-bars {
+  opacity: 0;
+}
+
+.room-pause[data-paused] .room-pause-play {
+  opacity: 1;
+}
+
+.room-pause[data-paused] {
+  color: var(--color-ink);
+}
+
+.room-pause[data-paused] .room-pause-icon {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .room-pause:hover {
+    color: var(--color-ink);
+  }
+  .room-pause:hover .room-pause-icon {
+    border-color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .room-pause {
+    animation: motion-fade-in 520ms var(--ease-out) 260ms backwards;
+  }
+  :root:not([data-lite]) .room-pause,
+  :root:not([data-lite]) .room-pause-icon {
+    transition:
+      color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) var(--ease-out);
+  }
+  /* the icon that goes shrinks a little as it fades, the one that comes grows into place */
+  :root:not([data-lite]) .room-pause-bars,
+  :root:not([data-lite]) .room-pause-play {
+    transition:
+      opacity var(--motion-base) var(--ease-out),
+      transform var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .room-pause:not([data-paused]) .room-pause-play,
+  :root:not([data-lite]) .room-pause[data-paused] .room-pause-bars {
+    transform: scale(0.6);
+  }
+}

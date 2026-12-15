@@ -1,0 +1,49 @@
+global:
+  certManagerClusterIssuer: letsencrypt-dns01
+
+components:
+  frontend:
+    enabled: true
+    image:
+      repository: null  # set via --set in CI
+      tag: latest  # CI deploys the commit's tag (--set ...image.tag)
+      pullPolicy: IfNotPresent  # each commit has its own tag: a node that has it need not pull again
+    port: 80
+    health: /healthz
+    readinessProbe: null
+    livenessProbe: null
+    ingress:
+      enabled: true
+      url: null  # set via --set in CI
+      extraAnnotations: |
+        nginx.ingress.kubernetes.io/proxy-body-size: 512m
+        nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+        nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+        nginx.ingress.kubernetes.io/client-body-timeout: "3600"
+        nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+
+  backend:
+    enabled: true
+    image:
+      repository: null  # set via --set in CI
+      tag: latest  # CI deploys the commit's tag (--set ...image.tag)
+      pullPolicy: IfNotPresent  # each commit has its own tag: a node that has it need not pull again
+    port: 8000
+    health: /healthz
+    extraEnv: {}
+    ingress:
+      enabled: true
+      url: null  # set via --set in CI
+      extraAnnotations: |
+        nginx.ingress.kubernetes.io/proxy-body-size: 512m
+        nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+        nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+        nginx.ingress.kubernetes.io/client-body-timeout: "3600"
+        nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    updateStrategy: Recreate
+    pvcs:
+      - mountPath: /data
+        accessMode: ReadWriteOnce
+        storage: 10Gi
+        storageClassName: longhorn
+

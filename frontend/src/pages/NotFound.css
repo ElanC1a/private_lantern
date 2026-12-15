@@ -1,0 +1,439 @@
+/* ---------- the easter egg: the 404 as a change-detection result, and a game (NotFound.jsx) ---------- */
+/* Delete this file and its import to get the plain 404 back.
+
+   Everything here starts from its final, fully visible state; motion is added on top only when
+   nobody asked for less of it and the device is not in lite mode (<html data-lite>). Durations use
+   the --motion-* tokens where they fit, with their values as the fallback until those tokens are on
+   main. The change colours come from components/viewer/changeColors.js, as --nf-missing and
+   --nf-new on .nf-report. */
+
+/* Centred under the 404 (.not-found in App.css); its own content reads from the left. */
+.nf-report {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  text-align: start;
+  margin-top: var(--spacing-48);
+  padding: var(--spacing-16);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+}
+
+.nf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  margin-bottom: 12px;
+}
+
+.nf-kicker {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+/* The Changes tab of the viewer, chosen: ink pill, canvas text, count in a tag (ScanViewer.css). */
+.nf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.nf-count {
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--color-on-ink);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---------- the room ---------- */
+
+.nf-scene {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-parchment);
+}
+
+.nf-cloud {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nf-dots {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+}
+
+.nf-floor {
+  stroke-width: 2;
+  stroke-opacity: 0.18;
+}
+
+.nf-walls {
+  stroke-width: 2;
+  stroke-opacity: 0.34;
+}
+
+.nf-things {
+  stroke-width: 2.4;
+  stroke-opacity: 0.72;
+  transition: stroke-opacity 200ms ease;
+}
+
+/* A piece of furniture that was looked at and held nothing. */
+.nf-things.nf-empty {
+  stroke-opacity: 0.32;
+}
+
+/* Where the page lay: an outline the colour of a missing object, on a hole in the scan. */
+.nf-sheet {
+  fill: none;
+  stroke: var(--nf-missing);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+
+.nf-stick {
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.nf-stick-missing {
+  stroke: var(--nf-missing);
+}
+
+.nf-stick-new {
+  stroke: var(--nf-new);
+  stroke-dasharray: 3 3; /* uncertain, as the viewer draws it */
+}
+
+/* A scanning line; only drawn while it moves (see the motion section). */
+.nf-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ---------- markers ---------- */
+/* A marker covers the whole scene, so its label's width can be a share of the scene's.
+   --x and --y (set in NotFound.jsx) are where the marker's head sits. */
+.nf-marker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nf-pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--color-canvas);
+  border-radius: 50%;
+  background: var(--nf-missing);
+}
+
+.nf-marker-new .nf-pin {
+  background: var(--nf-new);
+}
+
+/* A place to look, on a piece of furniture: a 44px round target around a small ring.
+   --x and --y (set in NotFound.jsx) are where on the scene it sits. */
+.nf-spot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nf-spot[aria-disabled="true"] {
+  cursor: default;
+}
+
+.nf-spot-ring {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-canvas);
+}
+
+/* Looked at, nothing there: a small faint dot, out of the way of the places still to try. */
+.nf-spot-empty .nf-spot-ring {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+  border-color: var(--color-ash);
+  background: transparent;
+}
+
+/* Once the page is found, the places not tried step back too. */
+.nf-scene[data-found] .nf-spot:not(.nf-spot-empty) .nf-spot-ring {
+  opacity: 0.35;
+}
+
+.nf-spot:focus-visible {
+  outline-offset: -8px;
+}
+
+/* The pulse ring is only there while it moves (see the motion section). */
+.nf-pin::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid var(--nf-missing);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Label above the head, like a selected marker in the viewer. It ends just right of the head and
+   grows to the left, never wider than the scene (so a long path is cut with "…"). */
+.nf-label {
+  position: absolute;
+  right: calc(100% - var(--x) - 28px);
+  bottom: calc(100% - var(--y) + 14px);
+  max-width: calc(var(--x) + 28px - 8px);
+  padding: 3px 8px;
+  border: 1.5px solid var(--nf-missing);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.nf-marker-new .nf-label {
+  border-color: var(--nf-new);
+  border-style: dashed;
+}
+
+.nf-label-path {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- the list under it, as the viewer's Changes list ---------- */
+
+.nf-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.nf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-parchment);
+  font-size: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.nf-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.nf-dot-missing {
+  background: var(--nf-missing);
+}
+
+/* hollow: uncertain */
+.nf-dot-new {
+  border: 1.5px solid var(--nf-new);
+}
+
+.not-found .nf-status {
+  min-height: 1.5em; /* the line is there before anything is said, so nothing jumps */
+  margin: 12px 0 0;
+  font-size: var(--text-body-sm);
+  color: var(--color-dim);
+}
+
+.nf-status a {
+  color: var(--color-ink);
+}
+
+/* "Another room", under what the last look found. */
+.nf-again {
+  margin-top: var(--spacing-8);
+  font-size: var(--text-body-sm);
+}
+
+@media (max-width: 420px) {
+  .nf-report {
+    padding: 12px;
+  }
+  .nf-kicker {
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ---------- motion ---------- */
+/* On arrival a scanning line crosses the room and the dots appear behind it, then the Missing
+   marker rises and pulses three times, and the places to look fade in. A find pops in. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .nf-cloud {
+    animation: nf-reveal 1400ms var(--ease-in-out) both;
+  }
+
+  :root:not([data-lite]) .nf-sweep::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -100%;
+    width: 100%;
+    border-right: 1.5px solid var(--color-ink);
+    opacity: 0;
+    animation: nf-sweep 1400ms var(--ease-in-out) both;
+  }
+
+  :root:not([data-lite]) .nf-stick-missing {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: nf-rise var(--motion-slow, 320ms) var(--ease-out) 1300ms both;
+  }
+
+  :root:not([data-lite]) .nf-marker-missing {
+    animation: nf-pop var(--motion-slow, 320ms) var(--ease-out) 1500ms both;
+  }
+
+  :root:not([data-lite]) .nf-marker-missing .nf-pin::after {
+    animation: nf-pulse 2800ms ease-out 2000ms 3; /* three times, then still (WCAG 2.2.2) */
+  }
+
+  :root:not([data-lite]) .nf-spot {
+    animation: nf-fade var(--motion-slow, 320ms) var(--ease-out) 1600ms both;
+  }
+
+  :root:not([data-lite]) .nf-spot-ring {
+    transition:
+      transform var(--motion-fast, 120ms) var(--ease-out),
+      width var(--motion-base, 200ms) var(--ease-out),
+      height var(--motion-base, 200ms) var(--ease-out);
+  }
+
+  :root:not([data-lite]) .nf-spot:active:not([aria-disabled="true"]) .nf-spot-ring {
+    transform: scale(0.85);
+  }
+
+  :root:not([data-lite]) .nf-stick-new {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: nf-rise var(--motion-base, 200ms) var(--ease-out) both;
+  }
+
+  :root:not([data-lite]) .nf-marker-new {
+    animation: nf-pop var(--motion-base, 200ms) var(--ease-out) 120ms both;
+  }
+
+  :root:not([data-lite]) .nf-row-new,
+  :root:not([data-lite]) .nf-status a {
+    animation: nf-fade var(--motion-base, 200ms) var(--ease-out) both;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-lite]) .nf-spot:hover:not([aria-disabled="true"]) .nf-spot-ring {
+      transform: scale(1.25);
+    }
+  }
+}
+
+@keyframes nf-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes nf-sweep {
+  0% {
+    opacity: 0.5;
+    transform: translateX(0);
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes nf-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes nf-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes nf-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes nf-fade {
+  from {
+    opacity: 0;
+  }
+}

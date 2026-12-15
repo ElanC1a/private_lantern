@@ -1,0 +1,16 @@
+{
+  "scan": "0123456789abcdef0123456789abcdef",
+  "room": "HG E21",
+  "date": "2026-12-08",
+  "notes": "Counted on paper during the scan. Chairs stacked in the corner counted one by one.",
+  "objects": {
+    "chair": 24,
+    "desk": 12,
+    "lectern": 1,
+    "whiteboard": 2,
+    "screen": 1,
+    "projector": 1,
+    "bin": 2,
+    "cabinet": 1
+  }
+}

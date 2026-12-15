@@ -1,0 +1,524 @@
+/* The New scan page, laid out as a poster (design decision 30): restrained, ink and paper, one
+   accent used twice (the rule under the chosen way, Start).
+   - the room of points behind everything, the whole screen (components/newscan/ScanRoom.*), with
+     notes drawn on it that say what its dots mean;
+   - a two-tone headline: "New scan", then in grey which way suits this device;
+   - the ways as one block of type, UPLOAD / LIVE / AR (ModeScale.*), growing as they give more,
+     each with small tags of what it adds;
+   - under it the chosen way's spec sheet (the "tag"): number, name and "?", its own page, and
+     Start.
+
+   A computer or tablet (720px and up): headline top left, block and tag at the right, the room
+   fixed behind the whole screen. A phone has a layout of its own, without the room
+   (ScanPhone.css); this sheet is not even loaded there.
+
+   The tag is the way's page's parent, and Live's full-screen camera view (position: fixed) is
+   inside that page: so nothing here gives it a transform, a filter or a z-index while a scan is
+   under way (it is a plain panel then, .scan-busy-panel), or the camera would be held inside it. */
+
+/* One screen on a computer, with nothing to scroll: the header, the poster, and the app's footer
+   under it, as on every page (components/Footer.jsx, App.css: some 70px with its hairline). The
+   column (--col) keeps its width, so the tag's text does not wrap into a tower; the words
+   (--words) take what is left of the screen's height once the header, the rows' small print, the
+   tag and the footer are counted: about 734px, 698px where the tag is tighter (860px tall or
+   less, below), 660px where the rows are tighter too (800px or less), from 120px, 96px, 72px (so
+   a 1280 x 720 laptop fits) up to the column's width. The German texts are the longer ones (AR's
+   tag on a computer the longest), so they set these numbers. Where it cannot fit (under some
+   720px tall, zoomed in) the page scrolls, Start first in view. */
+.scan-page {
+  --col: clamp(280px, 24vw, 300px);
+  --words: min(var(--col), max(120px, calc(100vh - 734px)));
+  --words: min(var(--col), max(120px, calc(100svh - 734px)));
+}
+
+@media (max-height: 860px) {
+  .scan-page {
+    --words: min(var(--col), max(96px, calc(100vh - 698px)));
+    --words: min(var(--col), max(96px, calc(100svh - 698px)));
+  }
+}
+
+@media (max-height: 800px) {
+  .scan-page {
+    --words: min(var(--col), max(72px, calc(100vh - 660px)));
+    --words: min(var(--col), max(72px, calc(100svh - 660px)));
+  }
+}
+
+/* ---------- a computer, a tablet ---------- */
+@media (min-width: 720px) {
+  /* Wider than the app's 1080px column (a poster wants the width), still centred and clear of
+     the screen's edges: shifted left by half of what it grows (left: 50% of the column, then
+     back by half its own width; no transform, see above). */
+  .scan-page {
+    --wide: min(1320px, 100vw - 64px);
+    position: relative;
+    left: 50%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col);
+    grid-template-areas: "head side";
+    column-gap: var(--spacing-64);
+    align-items: start;
+    width: var(--wide);
+    /* pulled up 16px into the page's top space, and its bottom space cut to 16px: the footer
+       (the shell keeps it at the screen's bottom edge) comes 16px under the tag */
+    margin: calc(var(--spacing-16) * -1) 0 calc(var(--spacing-16) - var(--spacing-64))
+      calc(var(--wide) / -2);
+  }
+}
+
+/* A scan under way, or its result: only the title and the panel. */
+.scan-page[data-busy] {
+  display: block;
+}
+
+/* ---------- the headline ---------- */
+
+.scan-head {
+  position: relative;
+  grid-area: head;
+  min-width: 0;
+  max-width: 900px;
+}
+
+/* A soft field of the page colour behind the words, so the room's lines and points fade out
+   under them instead of running through them (and a fine halo for the few that remain). */
+.scan-head::before {
+  content: "";
+  position: absolute;
+  inset: -48px -96px -56px -64px;
+  z-index: -1; /* over the room (-2), under the words */
+  background: radial-gradient(farthest-side at 35% 50%, var(--color-canvas) 58%, transparent);
+  pointer-events: none;
+}
+
+.scan-page[data-busy] .scan-head::before {
+  content: none;
+}
+
+.scan-page .scan-title,
+.scan-lede-say {
+  font-size: clamp(36px, 4.4vw, 64px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 2px var(--color-canvas), 0 0 6px var(--color-canvas);
+}
+
+.scan-page .scan-title {
+  margin: 0;
+}
+
+.scan-page[data-busy] .scan-title {
+  margin-bottom: var(--spacing-16);
+  font-size: var(--text-heading);
+  text-shadow: none;
+}
+
+/* the headline's second line, in grey (large text: 3:1 is enough; --color-dim is 5.7:1, 7.3:1) */
+.scan-lede {
+  margin-top: 4px;
+}
+
+.scan-lede-say {
+  display: block;
+  color: var(--color-dim);
+}
+
+.scan-lede-say strong {
+  color: var(--color-ink);
+  font-weight: inherit;
+}
+
+.scan-lede-why {
+  display: block;
+  max-width: 46ch;
+  margin-top: var(--spacing-24);
+  color: var(--color-charcoal);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  text-shadow:
+    0 0 2px var(--color-canvas),
+    0 0 3px var(--color-canvas),
+    0 0 6px var(--color-canvas);
+}
+
+/* The reason, body text, stands over the room on a computer: on a field of the page colour, solid
+   under the words and feathered past them (the box-shadow), so no dot or line of the turning room
+   runs through them, wherever it turns (WCAG 1.4.3; the halo above alone was not enough). */
+@media (min-width: 720px) {
+  .scan-lede-why {
+    width: fit-content;
+    background: var(--color-canvas);
+    box-shadow: 0 0 20px 14px var(--color-canvas);
+  }
+}
+
+/* ---------- the room ---------- */
+
+/* Where the room stands in the screen (ScanRoom.css: --focus-*): a computer, the space left of
+   the block, below the headline and above the footer, a little larger than fits, so it runs under
+   the block (whose words have a halo). */
+@media (min-width: 720px) {
+  .scan-page > .scan-room {
+    --focus-top: calc(56px + 14vh);
+    --focus-right: calc(50vw - var(--wide) / 2 + var(--col) + var(--spacing-64) - 48px);
+    --focus-bottom: 112px; /* the footer (70px) and some air */
+    --focus-left: 0px;
+    --room-zoom: 1.08;
+  }
+}
+
+/* A portrait tablet: the same column, under the headline down to the footer. Not across the
+   whole width under the poster: the block of words is as wide as its column there, so the tag
+   reaches far down and stood over the room and its notes. */
+@media (min-width: 720px) and (max-aspect-ratio: 1/1) {
+  .scan-page > .scan-room {
+    --focus-top: calc(56px + 24vh);
+    --focus-bottom: 140px;
+    --room-zoom: 1;
+  }
+}
+
+/* ---------- the block and the tag ---------- */
+
+.scan-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The tag: a spec sheet of the page's own colours, a hairline round it. */
+.scan-tag {
+  --tag-pad: 16px;
+  --tag-top: 14px;
+  position: relative; /* holds its page's "?" (below) */
+  margin-top: var(--spacing-24);
+  padding: var(--tag-top) var(--tag-pad) var(--tag-pad);
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md); /* as the app's cards */
+  background: var(--color-canvas);
+}
+
+/* number, name, and room at the right end for the "?" (below) */
+.scan-tag-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin-top: -6px;
+  padding-right: 46px;
+}
+
+@media (pointer: coarse) {
+  .scan-tag-head {
+    min-height: 44px; /* the "?" is finger-sized */
+    padding-right: 54px;
+  }
+}
+
+.scan-tag-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.scan-tag-of {
+  margin-left: -6px;
+  color: var(--color-dim);
+}
+
+/* the number in a window of its own height, so a new one can roll in (motion, below) */
+.scan-tag-count {
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.scan-tag-digit {
+  display: inline-block;
+}
+
+.scan-page .scan-tag-title {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* What the way gives, in a sentence: for screen readers (on screen the tags beside the words say
+   it, and the poster stays one screen). */
+.scan-tag-gives {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+
+/* ---------- the way's own page, on the tag ---------- */
+
+.scan-tag .scan-mode-page {
+  margin-top: 14px;
+}
+
+.scan-tag .live-intro {
+  gap: 12px;
+}
+
+.scan-tag .help-row > p {
+  padding-top: 0;
+  color: var(--color-charcoal);
+  font-size: var(--text-body-sm);
+  line-height: 1.5;
+}
+
+/* A warning: small, behind a red rule. */
+.scan-tag .error {
+  padding-left: 10px;
+  border-left: 2px solid var(--color-error);
+  color: var(--color-charcoal);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* The chosen way's "?" is its page's own (the same button as in the phone's layout, so an open
+   tutorial stays open when the layout changes), set at the right end of the tag's top row. */
+.scan-tag .scan-mode-page .help-row > .help {
+  position: absolute;
+  top: calc(var(--tag-top) - 6px);
+  right: var(--tag-pad);
+}
+
+.scan-tag .help-button {
+  background: transparent;
+}
+
+/* Upload's form, small enough for the tag. */
+.scan-tag .upload {
+  max-width: none;
+}
+
+/* Upload's line on how to film is in its "?" and in the headline's reason: the tag keeps the form
+   (and the "?", above). */
+.scan-tag .upload-intro {
+  display: contents;
+}
+
+.scan-tag .upload-intro > p {
+  display: none;
+}
+
+.scan-tag .upload-rules-error {
+  margin: 0 0 12px;
+}
+
+.scan-tag .upload-form {
+  align-items: stretch;
+  gap: 10px;
+}
+
+.scan-tag .field {
+  gap: 4px;
+  font-size: 13px;
+}
+
+.scan-tag .file-picker {
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.scan-tag .file-picker-hint,
+.scan-tag .file-picker-error {
+  font-size: 13px;
+}
+
+/* Start: the accent, the tag's full width, round like every other button (App.css .button), an
+   arrow at its end. Ink on amber: 9:1. */
+.scan-tag .scan-start,
+.scan-tag .upload-form > .button {
+  align-self: stretch;
+  justify-content: space-between;
+  min-height: 52px;
+  margin-top: 4px;
+  padding: 0 22px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body);
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+
+.scan-tag .scan-start::after,
+.scan-tag .upload-form > .button::after {
+  content: "\2192";
+  font-weight: 400;
+}
+
+.scan-tag .scan-start:disabled,
+.scan-tag .upload-form > .button:disabled {
+  border-color: var(--color-bone);
+  background: var(--color-parchment);
+  color: var(--color-dim);
+  opacity: 1;
+}
+
+.scan-tag .scan-start:disabled::after,
+.scan-tag .upload-form > .button:disabled::after {
+  content: none;
+}
+
+/* Why Upload cannot be pressed yet (Upload.jsx), close under it (the tag's form has a 10px gap). */
+.scan-tag .upload-why {
+  margin-top: -4px;
+  font-size: 13px;
+}
+
+/* A short screen (a laptop, 720 to 860px tall): the rows and the tag tighter. */
+@media (min-width: 720px) and (max-height: 860px) {
+  .scan-page .mode-scale-way {
+    padding-bottom: 26px;
+  }
+  .scan-tag {
+    --tag-top: 10px;
+    margin-top: var(--spacing-16);
+    padding-bottom: 14px;
+  }
+  .scan-tag .scan-mode-page {
+    margin-top: 10px;
+  }
+  .scan-tag .scan-start,
+  .scan-tag .upload-form > .button {
+    min-height: 46px;
+  }
+}
+
+/* A laptop's screen (800px tall or less): the rows tighter still, the poster a little higher. */
+@media (min-width: 720px) and (max-height: 800px) {
+  .scan-page:not([data-busy]) {
+    margin-top: calc(var(--spacing-24) * -1);
+  }
+  .scan-page .mode-scale-way {
+    padding-bottom: 16px;
+  }
+  .scan-tag {
+    margin-top: 12px;
+  }
+}
+
+/* A scan under way: a plain panel, no tag (see the top). */
+.scan-busy-panel {
+  max-width: 720px;
+}
+
+/* ---------- motion (full motion only, not lite; see motion.css) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The page opens with one reveal: the headline's lines rise into place, the block of words is
+     uncovered row by row (ModeScale.css), the tag comes up under it, then the room's notes. Quick,
+     eased out, no overshoot; the tag's content is there from its first frame, so Start works at
+     once. When the way changes, only what changes moves: the accent rule, the tag's name. */
+  :root:not([data-lite]) .scan-title,
+  :root:not([data-lite]) .scan-lede-say {
+    --motion-rise: 0.35em;
+    animation: motion-rise-in 520ms var(--ease-out) backwards;
+  }
+  :root:not([data-lite]) .scan-lede-say {
+    animation-delay: 70ms;
+  }
+  :root:not([data-lite]) .scan-lede-why {
+    animation: motion-fade-in 520ms var(--ease-out) 160ms backwards;
+  }
+  :root:not([data-lite]) .scan-tag {
+    --motion-rise: 12px;
+    animation: motion-rise-in 480ms var(--ease-out) 420ms backwards;
+  }
+  :root:not([data-lite]) .scan-tag-title {
+    animation: motion-fade-in var(--motion-base) var(--ease-out);
+  }
+  /* the room's notes come in after the block (ScanRoom.css) */
+  :root:not([data-lite]) .scan-page > .scan-room {
+    --note-delay: 650ms;
+  }
+
+  /* ----- A change of way: one move, some 400ms, in the direction the choice went -----
+     data-direction (Scan.jsx): "up" to a more capable way (down the block of words), "down" to a
+     less capable one. Only what changes moves, each part a beat after the last, eased out, no
+     overshoot: the ink runs from the old word into the new (ModeScale.css); on the tag the number
+     rolls over like a lap counter, the name and the way's page slide in from the side the choice
+     came from, Start's label slides into place
+     (the button itself stays put); the room builds up the new way's points as ever (Room3D.css,
+     ScanRoom.css).
+     The parts that move are new elements (keyed in ScanPoster.jsx and the ways' pages), so a quick
+     run of changes starts each move over instead of queueing them. */
+  :root:not([data-lite]) .scan-page[data-direction="up"] .scan-tag-digit {
+    animation: scan-roll-up var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-page[data-direction="down"] .scan-tag-digit {
+    animation: scan-roll-down var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-page[data-direction="up"] .scan-tag-title {
+    animation: scan-swap-up var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-page[data-direction="down"] .scan-tag-title {
+    animation: scan-swap-down var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .scan-page[data-direction="up"] .scan-tag .help-row > p,
+  :root:not([data-lite]) .scan-page[data-direction="up"] .scan-tag .scan-mode-page .error,
+  :root:not([data-lite]) .scan-page[data-direction="up"] .scan-tag .upload-form {
+    animation: scan-swap-up var(--motion-slow) var(--ease-out) 50ms backwards;
+  }
+  :root:not([data-lite]) .scan-page[data-direction="down"] .scan-tag .help-row > p,
+  :root:not([data-lite]) .scan-page[data-direction="down"] .scan-tag .scan-mode-page .error,
+  :root:not([data-lite]) .scan-page[data-direction="down"] .scan-tag .upload-form {
+    animation: scan-swap-down var(--motion-slow) var(--ease-out) 50ms backwards;
+  }
+  :root:not([data-lite]) .scan-page[data-direction] .scan-tag .scan-start,
+  :root:not([data-lite]) .scan-page[data-direction] .scan-tag .upload-form > .button {
+    animation: scan-start-label var(--motion-slow) var(--ease-out) 90ms backwards;
+  }
+}
+
+/* Named for each direction, not set by a variable on the page: a custom property changed on the
+   page would restyle every element under it, the room's thousands of points too. */
+@keyframes scan-roll-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes scan-roll-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes scan-swap-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes scan-swap-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes scan-start-label {
+  from {
+    color: transparent;
+    text-indent: 16px;
+  }
+}

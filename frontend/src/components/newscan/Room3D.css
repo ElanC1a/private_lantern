@@ -1,0 +1,506 @@
+/* The turning CSS 3D room (Room3D.jsx). Only drawn with a mouse, full motion and outside lite mode
+   (ScanRoom.jsx); everything here is still guarded the same way, so it never moves otherwise.
+
+   --S is the scale, in px per metre: the room fills the box it stands in (.scan-room-focus, a size
+   container), a fixed size where container units are missing. Each surface is placed by its corner
+   (--x, --y, --z, metres from the room's middle) and turned to lie on the floor ("flat"), face the
+   front ("front") or the side ("side"). Its points are an SVG in metres: dot sizes are in metres
+   too (--dot: a green dot's diameter), as in dotStyles.js relative to each other. */
+
+.room3d {
+  --S: 64px;
+  --dot: 0.06px;
+  --room3d-line: rgba(24, 16, 17, 0.26);
+  /* The outlines' width. Turning, a surface is drawn at a slant, so a 1px line comes out thinner
+     than a pixel and flickers (aliases) as it moves: 2px holds. Browsers round a border to whole
+     device pixels, so 1.5px is 3 on a sharp screen and would be only 1 on a plain one. */
+  --room3d-edge: 2px;
+  position: absolute;
+  inset: 0;
+  perspective: calc(var(--S) * 26);
+}
+
+/* Turning, the room takes up to 6.9 × --S across and 5.9 × --S down, its middle 0.4 × --S above
+   the scene's: so it stays inside its box all the way round. */
+@supports (width: 1cqmin) {
+  .room3d {
+    --S: min(14.2cqw, 16.6cqh);
+  }
+}
+
+:root[data-theme="dark"] .room3d {
+  --room3d-line: rgba(245, 245, 247, 0.26);
+}
+
+@media (min-resolution: 2dppx) {
+  .room3d {
+    --room3d-edge: 1.5px;
+  }
+}
+
+.room3d-scene {
+  position: absolute;
+  top: calc(50% + var(--S) * 0.4);
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform; /* only the two turning scenes: each surface in them is a layer anyway */
+  transform: rotateX(-36deg) rotateY(-45deg); /* from the front corner, from above */
+}
+
+/* The notes' scene: the same place and turn as the room's; each note turned back (it faces the
+   viewer) at its point. */
+.room3d-notes {
+  position: absolute;
+  top: calc(50% + var(--S) * 0.4);
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: rotateX(-36deg) rotateY(-45deg);
+}
+
+.room3d-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S))) rotateY(45deg) rotateX(36deg);
+}
+
+.room3d-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--w) * var(--S));
+  height: calc(var(--h) * var(--S));
+  transform-origin: 0 0;
+  transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S)));
+  /* a transparent pixel round each surface: its own edge (and outline) is then drawn inside the
+     layer and smoothed, not cut off hard at the layer's edge as it turns */
+  outline: 1px solid transparent;
+}
+
+.room3d-plane[data-orient="flat"] {
+  transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S))) rotateX(90deg);
+}
+
+.room3d-plane[data-orient="side"] {
+  transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S))) rotateY(-90deg);
+}
+
+/* The outlines, as on the sketch: the floor's edges, the walls' tops and corners, every face of
+   the furniture; a pole is one line. */
+.room3d-plane[data-kind="floor"],
+.room3d-plane[data-kind="box"] {
+  border: var(--room3d-edge) solid var(--room3d-line);
+}
+.room3d-plane[data-kind="wall-z"],
+.room3d-plane[data-kind="wall-x"] {
+  border-top: var(--room3d-edge) solid var(--room3d-line);
+  border-left: var(--room3d-edge) solid var(--room3d-line);
+}
+.room3d-plane[data-kind="wall-x"] {
+  border-right: var(--room3d-edge) solid var(--room3d-line);
+}
+.room3d-plane[data-kind="pole"] {
+  border-left: var(--room3d-edge) solid var(--room3d-line);
+}
+
+.room3d-plane svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.room3d path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* ---------- the dots: every layer's colour and width as variables (--z-*: the state's own),
+   which the scanning animations below start from and come back to ---------- */
+
+.room3d-dots path {
+  stroke: var(--z-colour);
+  stroke-width: var(--z-width);
+}
+
+.room3d-dots[data-s="grey"] .core {
+  --z-colour: var(--dot-grey);
+  --z-width: calc(var(--dot) * 0.8);
+  stroke-opacity: 0.45;
+}
+
+.room3d-dots[data-s="seen"] .core {
+  --z-colour: var(--dot-seen);
+  --z-width: calc(var(--dot) * 0.55);
+}
+
+.room3d-dots[data-s="sent"] .rim {
+  --z-colour: var(--dot-rim);
+  --z-width: var(--dot);
+}
+.room3d-dots[data-s="sent"] .ring,
+.room3d-dots[data-s="sent"] .core {
+  --z-colour: var(--dot-sent);
+  --z-width: calc(var(--dot) * 0.74);
+}
+
+.room3d-dots[data-s="confirmed"] .rim {
+  --z-colour: var(--dot-rim-strong);
+  --z-width: calc(var(--dot) * 1.6);
+}
+.room3d-dots[data-s="confirmed"] .ring {
+  --z-colour: #fff;
+  --z-width: calc(var(--dot) * 1.18);
+}
+.room3d-dots[data-s="confirmed"] .core {
+  --z-colour: var(--dot-confirmed);
+  --z-width: calc(var(--dot) * 0.77);
+}
+
+/* where a dot starts in Live (green) and in AR (amber, no rim or ring; then green) */
+.room3d[data-mode="live"] .rim {
+  --a-colour: var(--dot-rim);
+  --a-width: var(--dot);
+}
+.room3d[data-mode="live"] .ring,
+.room3d[data-mode="live"] .core {
+  --a-colour: var(--dot-sent);
+  --a-width: calc(var(--dot) * 0.74);
+}
+.room3d[data-mode="xr"] .rim,
+.room3d[data-mode="xr"] .ring {
+  --a-colour: var(--dot-seen);
+  --a-width: 0px;
+  --b-colour: var(--dot-rim);
+  --b-width: var(--dot);
+}
+.room3d[data-mode="xr"] .core {
+  --a-colour: var(--dot-seen);
+  --a-width: calc(var(--dot) * 0.55);
+  --b-colour: var(--dot-sent);
+  --b-width: calc(var(--dot) * 0.74);
+}
+.room3d[data-mode="xr"] .ring {
+  --b-colour: var(--dot-sent);
+  --b-width: calc(var(--dot) * 0.74);
+}
+
+/* AR: metres */
+/* in metres, as the dots: a room 90–145px a metre across (1024 to 1920px wide screens) gives the
+   grid 1.6–2.6px and the size lines 2.7–4.4px before the floor's slant thins them */
+.room3d-grid {
+  stroke: var(--room3d-line);
+  stroke-width: 0.018px;
+  stroke-dasharray: 0.045 0.05;
+}
+.room3d-dim {
+  stroke: var(--color-accent-text);
+  stroke-width: 0.03px;
+}
+.room3d-size {
+  fill: var(--color-accent-text);
+  font: 650 24px var(--font-sans); /* in a scale(0.01) group: 0.24 m */
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* The notes' labels (ScanRoom.css .room-note): a size up from the flat room's, and a little more
+   room in the chip: small print moving by fractions of a pixel shimmers. */
+.room3d .room-note-label {
+  padding: 3px 7px;
+  font-size: 12px;
+}
+
+/* Each note is a layer of its own (its turning-back is a transform animation), drawn once and then
+   moved by the compositor, and the label's box and the dot's ring were that layer's outer edge.
+   The compositor smooths what is inside a layer, not a layer's edge, so as the note moved by
+   fractions of a pixel the label's top and right border jumped between one pixel and none and
+   shimmered; the room's surfaces have the same transparent margin for the same reason
+   (.room3d-plane). Measured on frames 16 ms apart: the ink of a label jumped 0.8% from frame to
+   frame, now 0.4% (a room edge: 0.2%). */
+.room3d .room-note-label,
+.room3d .room-note-dot {
+  outline: 2px solid transparent;
+}
+
+/* Upload: the processing curtain (only seen while it moves). */
+.room3d-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(6.6 * var(--S));
+  height: calc(2.4 * var(--S));
+  transform-origin: 0 0;
+  background: linear-gradient(to top, var(--room3d-line), transparent);
+  /* a faint veil: the curtain is the server at work, not a shadow over the page */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  opacity: 0;
+}
+
+/* ---------- motion: all the time, while the page is open (unless paused, at the end) ----------
+   The room turns 29 degrees either way in 32 s, so the turn shows (a transform: the compositor
+   does it, no repaint).
+
+   The points come in twice over:
+   - arriving (once, when the page opens and when the way changes): bucket by bucket from the left
+     (--b, 0–7, as a camera passing along the walls), 55 ms apart, so the whole room is there
+     about half a second after the way is chosen, each bucket telling its way's colours on the way
+     (Live: green, then blue; AR: amber, green, blue);
+   - scanning (looping, endlessly: the room is decoration, and the page offers to pause it): each
+     bucket fades and comes in again, an eighth of the round (11 s, Live and AR) after the one
+     before it, so the scanning front keeps moving round the room without a pause, from the last
+     bucket on to the first. The loops start mid-round (a negative delay), each where the first
+     bucket's first rescan comes some 1.5 s after the way is chosen, just after the arrival: not
+     the ten seconds of a room standing still that a loop started after the arrival took. Upload's
+     curtain passes again 3 s in, then every 8 s, its points developing behind it.
+   The loops are listed first and the arrival last, so the arrival (with its backwards fill) wins
+   while it plays, and the loop shows from its end: a bucket's loop is in its shown state, in its
+   last colour, at that moment (the keyframes below begin there). The dots change in steps
+   (step-end), as the real ones do over the camera: a surface is redrawn only at the moment a
+   bucket changes, not on every frame. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .room3d {
+    animation: motion-fade-in 600ms var(--ease-out);
+  }
+  :root:not([data-lite]) .room3d-scene,
+  :root:not([data-lite]) .room3d-notes {
+    animation: room3d-turn 16s ease-in-out infinite alternate;
+  }
+  /* each note turns back as much as the room turns: always facing the viewer */
+  :root:not([data-lite]) .room3d-note {
+    animation: room3d-face 16s ease-in-out infinite alternate;
+  }
+
+  /* upload: a quick first pass of the curtain, the points developing behind it; the curtain
+     again 3 s in and then every 8 s, each bucket's points fading just before it comes and
+     developing as it passes (the loop's delay: the curtain's, less the 7.22 s into the round at
+     which a bucket develops, plus the curtain's 0.36 s from one bucket to the next) */
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="upload"] .room3d-dots {
+    animation:
+      room3d-develop 8s step-end calc(var(--b) * 0.36s - 4.22s) infinite,
+      room3d-develop-in 200ms step-end calc(10ms + var(--b) * 50ms) backwards;
+  }
+  :root:not([data-lite]) .room3d:not([data-paused]) .room3d-sweep {
+    animation:
+      room3d-sweep 1.3s linear,
+      room3d-sweep 8s linear 3s infinite;
+  }
+
+  /* live and AR: stay, fade, appear again (11 s, a bucket every 1.375 s: an eighth of it). The
+     first bucket's rescan (69% into the round) comes 1.5 s in: a delay of 1.5 s - 7.59 s. */
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="live"] .room3d-dots,
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="xr"] .room3d-dots {
+    animation:
+      room3d-show 11s step-end calc(var(--b) * 1.375s - 6.1s) infinite,
+      room3d-hidden 1ms step-end calc(var(--b) * 55ms) backwards;
+  }
+  /* live: green, then blue */
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="live"] .room3d-dots[data-s="confirmed"] path {
+    animation:
+      room3d-two 11s step-end calc(var(--b) * 1.375s - 6.1s) infinite,
+      room3d-two-in 280ms step-end calc(var(--b) * 55ms) backwards;
+  }
+  /* AR: amber, then green; amber, green, then blue */
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="xr"] .room3d-dots[data-s="sent"] path {
+    animation:
+      room3d-two 11s step-end calc(var(--b) * 1.375s - 6.1s) infinite,
+      room3d-two-in 220ms step-end calc(var(--b) * 55ms) backwards;
+  }
+  :root:not([data-lite]) .room3d:not([data-paused])[data-mode="xr"] .room3d-dots[data-s="confirmed"] path {
+    animation:
+      room3d-three 11s step-end calc(var(--b) * 1.375s - 6.1s) infinite,
+      room3d-three-in 400ms step-end calc(var(--b) * 55ms) backwards;
+  }
+  :root:not([data-lite]) .room3d-metric {
+    animation: motion-fade-in 400ms var(--ease-out) 250ms backwards;
+  }
+
+  /* Paused, the loops are off, but a new way's points still come in (once, under half a second,
+     in their own colours). The arrival is the same animation, by name, as while playing, so
+     pausing or playing again does not restart it. */
+  :root:not([data-lite]) .room3d[data-paused] .room3d-dots {
+    animation: room3d-hidden 1ms step-end calc(var(--b) * 55ms) backwards;
+  }
+  :root:not([data-lite]) .room3d[data-paused][data-mode="upload"] .room3d-dots {
+    animation: room3d-develop-in 200ms step-end calc(10ms + var(--b) * 50ms) backwards;
+  }
+
+  /* Paused ("Pause animation", ScanRoom.jsx RoomPause): the turn stops where it is (no jump), the
+     scanning loops are off (above: only while not paused), so every point shows in its final
+     state, as in the still drawing. Playing again picks up the turn and starts the loops anew. */
+  :root:not([data-lite]) .room3d[data-paused] .room3d-scene,
+  :root:not([data-lite]) .room3d[data-paused] .room3d-notes,
+  :root:not([data-lite]) .room3d[data-paused] .room3d-note {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes room3d-turn {
+  from {
+    transform: rotateX(-36deg) rotateY(-74deg);
+  }
+  to {
+    transform: rotateX(-36deg) rotateY(-16deg);
+  }
+}
+
+@keyframes room3d-face {
+  from {
+    transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S))) rotateY(74deg) rotateX(36deg);
+  }
+  to {
+    transform: translate3d(calc(var(--x) * var(--S)), calc(var(--y) * var(--S)), calc(var(--z) * var(--S))) rotateY(16deg) rotateX(36deg);
+  }
+}
+
+/* ---- arriving (once) ---- */
+
+/* not there yet (held through the delay by the backwards fill) */
+@keyframes room3d-hidden {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+/* not there yet (the delay), then develops in three steps */
+@keyframes room3d-develop-in {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* in its first colour (the delay, then the duration), then its own */
+@keyframes room3d-two-in {
+  from,
+  to {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+}
+
+@keyframes room3d-three-in {
+  0% {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+  50%,
+  100% {
+    stroke: var(--b-colour);
+    stroke-width: var(--b-width);
+  }
+}
+
+/* ---- scanning (looping), each round starting from the shown state ---- */
+
+/* stays, dims, goes; develops again in three steps */
+@keyframes room3d-develop {
+  0% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  86% {
+    opacity: 0;
+  }
+  96% {
+    opacity: 0.35;
+  }
+  98% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* stays, dims, goes, comes in again */
+@keyframes room3d-show {
+  0% {
+    opacity: 1;
+  }
+  69% {
+    opacity: 0.4;
+  }
+  73% {
+    opacity: 0;
+  }
+  79%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* comes in again in its first colour, then its own: green to blue in 0.44 s; amber, green, blue a
+   third of a second apart */
+@keyframes room3d-two {
+  0% {
+    stroke: var(--z-colour);
+    stroke-width: var(--z-width);
+  }
+  78% {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+  82%,
+  100% {
+    stroke: var(--z-colour);
+    stroke-width: var(--z-width);
+  }
+}
+
+@keyframes room3d-three {
+  0% {
+    stroke: var(--z-colour);
+    stroke-width: var(--z-width);
+  }
+  78% {
+    stroke: var(--a-colour);
+    stroke-width: var(--a-width);
+  }
+  81% {
+    stroke: var(--b-colour);
+    stroke-width: var(--b-width);
+  }
+  84%,
+  100% {
+    stroke: var(--z-colour);
+    stroke-width: var(--z-width);
+  }
+}
+
+/* From the room's left corner to its right one (38% of the round), then gone until the next
+   round. The start is the line x - z = -d (the left corner), the curtain along it, centred on the
+   room. */
+@keyframes room3d-sweep {
+  0% {
+    opacity: 0.22;
+    transform: translate3d(calc(-4.633 * var(--S)), calc(-1.95 * var(--S)), calc(-0.033 * var(--S))) rotateY(-45deg) translateZ(0);
+  }
+  38% {
+    opacity: 0.22;
+    transform: translate3d(calc(-4.633 * var(--S)), calc(-1.95 * var(--S)), calc(-0.033 * var(--S))) rotateY(-45deg) translateZ(calc(-6.5 * var(--S)));
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-4.633 * var(--S)), calc(-1.95 * var(--S)), calc(-0.033 * var(--S))) rotateY(-45deg) translateZ(calc(-6.5 * var(--S)));
+  }
+}

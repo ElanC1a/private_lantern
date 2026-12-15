@@ -1,0 +1,407 @@
+% ====================== THE TEXT FILE ===========================
+%%    RoomReset poster content, in the structure of the ETH template's Poster_content.tex.
+%%    Every number is from the repository as of 9 Dec 2026, its docs or benchmark files;
+%%    see ../README.md and ../CHANGES.md for sources. Red [TODO: ...] marks open points.
+%%    Text size: the template's standard is \Large; to fit more content the body is \normalsize
+%%    (24.9 pt), captions and tables \small (20.7 pt), headings \LARGE (43 pt) as in the template.
+
+% ====================== POSTER COLOR ===========================
+
+\definecolor{ETHBlue}{RGB}{33,92,175}		% blue
+\definecolor{ETHGreen}{RGB}{98,115,19}		% green
+\definecolor{ETHPurple}{RGB}{163,7,116}		%  purple for whole page !!
+\definecolor{ETHGray}{RGB}{111,111,111}		% gray
+\definecolor{ETHRed}{RGB}{183,53,45}		% red
+\definecolor{ETHPetrol}{RGB}{0,120,148}		% green/blue
+\definecolor{ETHBronze}{RGB}{142,103,19}	% bronze
+
+% the app's own colours (Okabe-Ito change colours and the amber accent), used inside the white boxes
+\definecolor{moved}{HTML}{E69F00}
+\definecolor{missing}{HTML}{D55E00}
+\definecolor{new}{HTML}{0072B2}
+\definecolor{amber}{HTML}{E6A000}
+
+\def\linecolor{verylightgray} %%% don't change, necessary for white and colored posters
+
+% ===========Choose your COLOR here ===========================
+% RoomReset's own colours (frontend/src/index.css, light theme) and the favicon's dark brown,
+% defined as custom colours as the template allows. Two colour schemes build the same poster:
+% poster-amber.tex sets \posterscheme{amber}, poster-brown.tex sets \posterscheme{brown},
+% poster-petrol.tex sets \posterscheme{petrol} (ETH Petrol);
+% poster.tex alone builds the default below.
+\definecolor{RRAccent}{HTML}{F2A900}      % --color-accent
+\definecolor{RROnAccent}{HTML}{181011}    % --color-on-accent (ink on amber)
+\definecolor{RRAccentText}{HTML}{8F5B00}  % --color-accent-text (amber as text on white)
+\definecolor{RRAccentSoft}{HTML}{FDF2D8}  % --color-accent-soft
+\definecolor{RRInk}{HTML}{181011}         % --color-ink
+\definecolor{RRBrown}{HTML}{2A2010}       % the original favicon's dark brown
+\definecolor{RRWarm}{HTML}{F6F3EE}        % very faint warm tint
+\definecolor{RRPaper}{HTML}{F5F5F7}       % near-white for text on brown
+\providecommand{\posterscheme}{amber}
+\def\schemeamber{amber}
+\def\schemepetrol{petrol}
+%\def\postercolor{ETH5} %%% standard for COLORED posters
+\def\postercolor{white} % WHITE background (portrait-white template)
+\def\backgroundcolorwhite{verylightgray}%%% very light grey for the rest of the boxes
+\ifx\posterscheme\schemeamber
+  \def\backgroundcolortitle{RRAccent}    %%% title box: amber
+  \def\titletextcolor{RROnAccent}        %%% ink on amber
+  \def\titleaccentcolor{RROnAccent}
+  \def\headingcolor{RRAccentText}        %%% section headings: dark amber on white
+  \def\backgroundcolorcolor{RRAccentSoft}%%% faint amber for the key boxes (1 and 8)
+  \def\keydraw{RRAccentText}\def\keyfill{RRAccentSoft}
+  \def\flowcolor{RRAccentText}
+\else\ifx\posterscheme\schemepetrol
+  \def\backgroundcolortitle{ETHPetrol}  %%% title box: ETH Petrol (the original round-2 look)
+  \def\titletextcolor{white}             %%% white on Petrol: 5.1:1
+  \def\titleaccentcolor{white}
+  \def\headingcolor{ETHPetrol}           %%% section headings: Petrol on white
+  \def\backgroundcolorcolor{ETHPetrol!10}%%% 10% Petrol for the key boxes (1 and 8)
+  \def\keydraw{ETHPetrol}\def\keyfill{ETHPetrol!10}
+  \def\flowcolor{ETHPetrol}
+\else
+  \def\backgroundcolortitle{RRBrown}     %%% title box: dark brown
+  \def\titletextcolor{RRPaper}           %%% near-white on brown
+  \def\titleaccentcolor{RRAccent}        %%% amber, sparingly: the rule and the key phrase
+  \def\headingcolor{RRBrown}             %%% section headings: brown on white
+  \def\backgroundcolorcolor{RRWarm}      %%% very faint warm tint for the key boxes (1 and 8)
+  \def\keydraw{RRAccent}\def\keyfill{RRAccentSoft}
+  \def\flowcolor{RRBrown}
+\fi\fi
+
+
+% ====================== ORGANISATIONAL UNIT ===================
+\def\department{\linespread{1.1}
+\Large Fundamentals of Web\\ Engineering, HS 2026
+}
+
+% ====================== TITLE ===========================
+\def\title{
+\VERYHuge \color{\titletextcolor} {\bf
+RoomReset: what changed in this room?
+}
+\\[24pt]
+{\Huge\color{\titletextcolor} Two phone scans in the browser, one 3D answer: {\color{\titleaccentcolor}moved, missing, new}}\\[8pt]
+{\color{\titleaccentcolor}\rule{120mm}{4pt}}
+\\[20pt]}
+
+% ====================== AUTHORS ===========================
+\def\authors{\LARGE \color{\titletextcolor} Murat Abdullin$^{*}$, Glib Ogilko$^{*}$, Vincent Liu$^{*}$, Robin Iten$^{*}$}
+
+% ====================== AFFILIATION ===========================
+\def\affiliations{\Large \color{\titletextcolor} ETH Z\"urich, Fundamentals of Web Engineering, HS 2026\quad\textbullet\quad
+\texttt{lantern.ivia.isginf.ch}\quad\textbullet\quad $^{*}$Equal contribution}
+
+% ====================== PARTNERS / SPONSORS ===================
+\def\partner{\vspace{3mm}\hspace{0.5cm}\Large React, three.js, FastAPI, COLMAP, WebXR; GitLab CI, Helm, Kubernetes.\quad Screenshots: the real app.}
+
+% a coloured word
+\definecolor{movedtext}{HTML}{9A6500}   % darker amber for words on grey (3:1 at bold 25 pt)
+\newcommand{\cmoved}{\textcolor{moved}{$\blacklozenge$}\,\textbf{moved}}
+\newcommand{\cmissing}{\textcolor{missing}{$\circ$}\,\textbf{missing}}
+\newcommand{\cnew}{\textcolor{new}{$\bullet$}\,\textbf{new}}
+
+% ====================== 1 PROBLEM AND PRODUCT ===================
+\def\introtext
+{\normalsize \black
+\begin{minipage}[t]{0.47\linewidth}\raggedright
+\vspace{0pt}
+Shared rooms change hands many times a week; what was \textbf{moved, taken or left behind} is still checked
+by eye. \textbf{RoomReset} turns two phone scans, before and after, into a 3D comparison naming
+every \cmoved, \cmissing\ and \cnew\ object with its position. No install, no account.
+
+\vspace{6pt}
+{\color{\flowcolor}\bfseries 1\,Scan before $\rightarrow$ 2\,Scan after $\rightarrow$
+3\,Drag one onto the other $\rightarrow$ 4\,Walk through the changes}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}
+\vspace{0pt}
+\pshot{viewer.png}{0.72\linewidth}{8cm}{}
+\figcap{Viewer: changes in 3D and in a list.}
+\end{minipage}
+}
+
+% ====================== 2 INTERFACE ===================
+\def\interfacetext
+{\normalsize \black
+\begin{minipage}[t]{0.67\linewidth}
+\vspace{0pt}
+{\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Accessibility & \textbf{WCAG 2.2 AA} audit~[8] (axe-core, manual, keyboard; not a certification): roving tab
+index, focus traps, 44\,px targets, \texttt{role=status}, a button for every drag; Okabe--Ito + shapes; contrast $\ge$\,5.7:1 \\
+Languages & English and German (Swiss spelling, 881 keys each, none missing); light and dark themes \\
+Weak devices & lite mode before first paint ($\le$\,2\,GB, Save-Data): no blur or animation; feature checks; iOS 15.4+ \\
+Cross-device & own phone and desktop layouts: drag, wheel, keys vs.\ pinch, tap-to-walk, big buttons; compact phone header with a menu sheet \\
+Feedback & frame flash, one hint at a time, live previews, 10\,s undo, Web-Audio tones, tab notification; haptics off by choice \\
+Motion, art & 120/200/320\,ms, transform/opacity only, $\le$\,5\,s, reduced motion; one type family, 8\,px grid, one
+amber accent, doodles, a 404 game \\
+Favicon & 1.2\,KB SVG of paths: two R's and a reset arrow; colours by \texttt{prefers-color-scheme}; at $\le$\,24\,px
+no arrow, thicker outlines; PNG fallbacks \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+\vspace{0pt}
+\hshot{newscan-de-dark.png}{3.1cm}\hfill\hshot{myscans.png}{3.1cm}\\[4pt]
+\hshot{empty.png}{3.1cm}\hfill\hshot{failed.png}{3.1cm}\hfill\hshot{notfound.png}{3.1cm}\\[4pt]
+\fbox{\includegraphics[height=2.1cm]{favicon-light.png}}\hspace{2mm}\fbox{\includegraphics[height=2.1cm]{favicon-dark.png}}\hspace{3mm}%
+\parbox[b]{0.52\linewidth}{\raggedright\small adaptive favicon, light / dark browser}
+\figcap{The new scan page (German, dark); drag to compare; empty-state doodle; failed comparison; 404 game.}
+\end{minipage}
+}
+
+% ====================== 3 SCAN MODES ===================
+\def\modestext
+{\normalsize \black
+\begin{minipage}[t]{0.63\linewidth}\vspace{0pt}
+\begin{tikzpicture}[x=1mm, y=1mm]
+\def\step##1##2##3##4##5{%
+  \fill[##5] (##1,0) rectangle ++(70,##2);
+  \node[anchor=north west, font=\large\bfseries, inner sep=0pt] at (##1+2.5,##2-2.5) {##3};
+  \node[anchor=north west, text width=65mm, align=left, font=\small, inner sep=0pt] at (##1+2.5,##2-14) {##4};}
+\step{0}{30}{UPLOAD}{any video\\no scale}{white}
+\step{74}{36}{LIVE}{any camera\\server hints}{white}
+\step{148}{42}{AR}{ARCore phones\\in metres}{RRAccentSoft}
+\draw[RRAccent, line width=3pt] (148,42) -- ++(70,0);
+\draw[parr, black!45] (3,34) -- node[above, sloped, font=\small, text=black!65]{more capability, fewer devices} (142,45);
+\end{tikzpicture}
+\figcap{The new scan page pre-selects the highest mode the device supports; lower modes stay available.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.35\linewidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{doc-03-live-dots-blue-green-amber.png}
+{\small AR dots (simulated room): \textcolor{movedtext}{\textbf{amber}} live depth only, \textcolor{black!55!green}{\textbf{green}}
+uploaded, \textcolor{new}{\textbf{blue}} confirmed from 2 places $\ge$\,30\,cm apart.\par}
+\end{minipage}
+
+\vspace{6pt}
+\begin{minipage}[t]{0.6\linewidth}
+\vspace{0pt}
+{\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{AR}~[9] & keyframe at $\ge$\,12\,cm or $\ge$\,5$^\circ$ ($\le$\,90$^\circ$/s, $\le$\,1\,m/s, sharp), $\le$\,800; depth-only
+frames $\approx$\,4/s, 160\,px, $\le$\,6\,m, $\le$\,1{,}200 \\
+& room map: 10\,cm cells, 16 sectors, a wall is done at 80\%; dots behind furniture hidden on the GPU \\
+\textbf{Live} & gate: $\ge$\,450\,ms apart, bright, textured, sharpness $\ge$\,0.55$\times$median, $\le$\,45$^\circ$/s, new
+view; done at $\ge$\,40 frames, $\ge$\,80\% placed, $\ge$\,10 of 12 directions \\
+\textbf{Upload} & 2\,s--30\,min, $\le$\,3\,GB; 3 frames/s, $\le$\,900; split in the browser or on the server \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.38\linewidth}
+\vspace{0pt}
+\hshot{ar-scan-early.jpg}{6.6cm}\hfill\hshot{ar-scan-late.jpg}{6.6cm}\hfill\hshot{live-hud.png}{6.6cm}
+\figcap{AR scan of a real room, early and late; the Live HUD.}
+\end{minipage}
+}
+
+% ====================== 4 RECONSTRUCTION ===================
+\def\recontext
+{\normalsize \black
+{\centering\begin{tikzpicture}[node distance=4.6mm]
+\node[pbox=36mm] (a) {\textbf{WebXR phone}\\pose, lens, depth};
+\node[pbox=36mm, right=of a] (b) {\textbf{SIFT triangul.}\\poses fixed, $\le$\,20 pairs};
+\node[pkey=36mm, right=of b] (c) {\textbf{Drift check}\\1 BA, kept if depth agrees};
+\node[pkey=36mm, right=of c] (d) {\textbf{Depth calib.}\\14 bands, held-out gate};
+\node[pkey=36mm, right=of d] (e) {\textbf{TSDF fusion}\\3\,cm, 3 tiers, $\sigma$};
+\node[pbox=36mm, right=of e] (f) {\textbf{Room cut}\\walls, floor, $\le$\,40\%};
+\node[pend=36mm, right=of f] (g) {\textbf{Model}\\metres, $\le$\,100k};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[parr] (\u) -- (\v);
+\end{tikzpicture}\par}
+\figcap{AR pipeline; amber steps check themselves on the scan's own data. Live and Upload run COLMAP~[1].}
+
+\begin{minipage}[t]{0.58\linewidth}\raggedright
+\vspace{0pt}
+{\small \textbf{Classic}: SIFT 4{,}096, retrieval pairs (8 neighbours + 12 most similar), global mapper~[2],
+$\le$\,300 mapped frames. \textbf{AR}: 1 BA round ($\le$\,30 it.); calibration per band 0.3--8\,m, applied only if a
+held-out half improves $\ge$\,5\% ($\ge$\,500 obs.); TSDF~[3,4] 3\,cm voxels, 12\,cm truncation, 8$^3$ blocks;
+tiers core 2\,cm, gap 10\,cm, last resort 25\,cm.\par}
+
+\vspace{6pt}
+{\small\textbf{19 optimisations with a measured effect} (CPU only):
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=1.4em, itemsep=0pt, label=\textbf{\arabic*}]
+\item prepare while recording
+\item retrieval pairs ($\frac14$)
+\item global mapper, lens prior
+\item lens from the live model
+\item sharpest 300 frames
+\item detached-frame filter
+\item aligned previews
+\item live: newest frame only
+\item live: $\le$\,60-frame model
+\item browser frame gate
+\item AR: phone poses
+\item AR: overlap pairs ($\le$\,20)
+\item AR: drift fix gated
+\item AR: sparse TSDF blocks
+\item AR: error tiers
+\item AR: gated calibration
+\item AR: $\le$\,600 depth frames
+\item AR: blurry = depth only
+\item AR: prepare while recording
+\end{enumerate}
+\end{multicols}
+\textbf{1} 77--90\,$\rightarrow$\,63--69\,s; \textbf{9} 140\,$\rightarrow$\,6--7\,s; \textbf{11} $\sim$4$\times$ faster, 99\% vs.\ 40\%
+complete; \textbf{14} 6.1\,$\rightarrow$\,1.2\,GB; \textbf{19} 17\,$\rightarrow$\,9.5\,s.\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.4\linewidth}
+\vspace{0pt}
+\includegraphics[width=\linewidth]{doc-02-hge5-drift-check-row.jpg}
+{\small Drift check, HG\,E5: a correction that doubled the seat rows is rejected by the depth maps (covered depth 47.5\,$\rightarrow$\,64\%).\par}
+\vspace{4pt}
+\includegraphics[width=\linewidth]{chart-depth-calibration-poster.pdf}
+\figcap{Gated depth calibration (9 Dec): applied only where a held-out half confirms it.}
+\end{minipage}
+}
+
+% ====================== 5 API ===================
+\def\apitext
+{\normalsize \black
+{\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Access & 35 API routes (plus the live session's), HTTP + polling. No accounts: ids are 256-bit random from the CSPRNG (64 hex; older 32-hex ids still work), the unguessable address is the key (deliberate
+security by obscurity); only listing all scans or comparisons and purge need a \texttt{Bearer} admin token (constant-time
+compare); without it comparisons are only listed with a \texttt{before/after} or \texttt{scan} filter \\
+Validation & ids \texttt{[A-Za-z0-9\_-]\{1,64\}}; frames $\le$\,20\,MB, decoded; depth $\le$\,204{,}800\,B; map $\le$\,8\,MiB \\
+Transfers & ingress cap 8\,MiB/request: 8\,MiB parts with offsets, 3 tries each; server part $\le$\,16\,MiB, gap 409; video $\le$\,3\,GB, zip $\le$\,512\,MiB \\
+Limits & 512\,MiB must stay free (507); $\le$\,20 queued jobs (503); $\le$\,4 zip imports at once (429); token-bucket rate limits per address and route class (uploads 20/s, reads 40/s, starts 30/min) and 200/s overall; 429 with Retry-After; client address not spoofable \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{6pt}
+{\centering\begin{tikzpicture}[node distance=5mm]
+\node[pbox=52mm] (a) {\textbf{zip or video}\\in the browser};
+\node[pkey=52mm, right=of a] (b) {\textbf{8\,MiB parts}\\PUT \texttt{?offset}, 3 tries};
+\node[pbox=52mm, right=of b] (c) {\textbf{write part}\\limits as bytes arrive};
+\node[pkey=52mm, right=of c] (d) {\textbf{validate}\\bombs, paths, schemas};
+\node[pend=52mm, right=of d] (e) {\textbf{unpack}\\temp dir, new id};
+\foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[parr] (\u) -- (\v);
+\end{tikzpicture}\par}
+\figcap{Untrusted import: $\le$\,11{,}000 files, packing ratio $\le$\,200, $\le$\,2\,GiB unpacked; no absolute,
+\texttt{..} or symlink paths; JSON schemas, JPEG/PNG magic; allowlist only.}
+}
+
+% ====================== 6 CHANGE DETECTION ===================
+\def\changestext
+{\normalsize \black
+{\centering\begin{tikzpicture}[node distance=4.6mm]
+\node[pkey=44mm] (a) {\textbf{Align}\\FFT yaw + ICP};
+\node[pbox=44mm, right=of a] (b) {\textbf{Compare}\\both ways, 3$\sigma$};
+\node[pbox=44mm, right=of b] (c) {\textbf{Cluster}\\floor band, coverage};
+\node[pbox=44mm, right=of c, dashed] (d) {\textbf{Camera check}\\benchmark only};
+\node[pkey=44mm, right=of d] (e) {\textbf{Pair moves}\\unique partner};
+\node[pend=44mm, right=of e] (f) {\textcolor{moved}{$\blacklozenge$}\,moved\\\textcolor{missing}{$\circ$}\,missing \textcolor{new!60}{$\bullet$}\,new};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[parr] (\u) -- (\v);
+\end{tikzpicture}\par}
+
+\vspace{8pt}
+\begin{minipage}[t]{0.6\linewidth}\raggedright\small
+\vspace{0pt}
+\textbf{Align} on room geometry. Classic: point-to-plane ICP~[6,7], 16 yaw seeds $\times$ 5 rounds, best 3
+refined; accept $\ge$\,60\% within 7.5\% of the radius. AR: scale 1, every yaw in 2$^\circ$ steps by FFT over
+15\,cm floor plans, ICP on the best 80\%; accepted only with odds $\ge$\,1.5 over any placement $\ge$\,0.5\,m away.
+\textbf{Compare}: unmatched beyond max(cell, 1.5 spacing, 3$\sigma$); AR cell max(2 spacing, 4 noise) in 3--25\,cm;
+floor band per 50\,cm column; clusters $\ge$\,10 points, $\ge$\,50\% on floor seen by both.
+\textbf{Moves}: at one of 24 yaws $\ge$\,80\% of points within 0.35 of the size, a unique partner; fragments,
+ghosts $\le$\,2\,m. \textbf{Camera check}: free space behind a candidate from 2 views $\ge$\,12$^\circ$ apart.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}
+\vspace{0pt}
+\includegraphics[width=\linewidth]{chart-icp-iterations-poster.pdf}
+\figcap{ICP cap, 4 rooms (4 Dec).}
+\end{minipage}
+
+\vspace{6pt}
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.56\linewidth}@{}}
+\toprule
+\textbf{Decision, adopted on evidence} & \textbf{Evidence (real AR scans, 8 Dec)} \\
+\midrule
+per-point error model, $k=3$ & false alarms on an unchanged desk copy 41.0\,$\rightarrow$\,17.8 \\
+metric alignment of AR pairs & 0 wrong alignments (was 5); refused 59\,$\rightarrow$\,28 \\
+metric cells 3--25\,cm & stuz2 changes found 62\,$\rightarrow$\,97\%; forced pair 24\,$\rightarrow$\,33 false alarms \\
+partial moves (fragments, ghosts) & moves reported as moves 63\,$\rightarrow$\,71\% \\
+uncertain gap fill & moves into gap fill found 0\,$\rightarrow$\,16\% (as uncertain) \\
+\bottomrule
+\end{tabularx}}
+}
+
+% ====================== 7 BENCHMARKS AND DEBUGGER ===================
+\def\benchtext
+{\normalsize \black
+\begin{minipage}[c]{0.53\linewidth}
+\includegraphics[width=\linewidth]{chart-benchmark-switches-poster.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.42\linewidth}
+\pshot{debugger.png}{\linewidth}{6cm}{}
+\end{minipage}
+\figcap{Left: injected changes in real AR scans (moves 0.2--3\,m, 1{,}260 cases, 8 Dec), before vs.\ after these decisions.
+Right: the 3D debugger (\texttt{/debug/alignment}): before (blue) and after (orange) overlaid, yellow boxes are true changes not detected, pink spheres are false alarms.}
+
+}
+
+% ====================== 8 RESULTS AND SPECIFICATION ===================
+\def\resultstext
+{\normalsize \black
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X r r@{}}
+\toprule
+\textbf{Result} & \textbf{Goal} & \textbf{Now} \\
+\midrule
+Processing after the last frame: AR / 120-frame video & $<$\,20\,min & $\sim$10\,s / $\sim$65\,s \\
+Injected changes found / moves as moves (8 Dec) & & \textbf{79.4\%} / \textbf{72.3\%} \\
+Example rooms (re-run 9 Dec): found, false alarms & & 6 of 9, 10 \\
+Real pairs: chair $\ge$\,50\,cm found / false alarms per comparison & 8 of 10 / $\le$\,2 & \textbf{not met} (85) \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{4pt}
+{\small\raggedright Real pairs fail before the comparison: scans 9\% apart in scale, a glossy chair with 15 vs.\
+1{,}771 points. \textbf{A detector is only as good as its scans and alignment}: hence AR as the best mode.\par}
+
+\vspace{6pt}
+{\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Frontend & React 19, Vite 8, three.js 0.187 (react-three-fiber), nginx; Safari/iOS 15.4+, Chrome 105+, Firefox 110+ \\
+Backend & Python 3.14, FastAPI, pycolmap 4.2.1, OpenCV, numpy/scipy, ONNX; files on a 10\,GiB volume, no database \\
+Deploy & GitLab CI builds both images (Buildah); course Helm chart \texttt{ivia-generic-helm-chart} 4.10.0 (OCI);
+state on a 10\,GiB \texttt{ReadWriteOnce} volume (\texttt{longhorn}) at \texttt{/data}, \texttt{Recreate}; CPU only (no GPU requested) \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{6pt}
+\begin{minipage}[t]{0.8\linewidth}\vspace{0pt}
+\textbf{Next steps}
+\begin{itemize}
+\item \textbf{Accounts and login}: synced across devices, shared with roles, revocable.
+\item Align on room structure; opt-in haptics.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.17\linewidth}\vspace{0pt}\centering
+\qrcode[height=36mm]{https://lantern.ivia.isginf.ch/}\\[2pt]
+\end{minipage}
+}
+
+% ====================== 9 NEXT STEPS ===================
+% ====================== REFERENCES ===================
+\def\bibliotext
+{\small \black
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=1.6em, itemsep=0pt]
+\item Sch\"onberger, Frahm. SfM revisited. CVPR 2016.
+\item Pan et al. Global SfM revisited. ECCV 2024.
+\item Curless, Levoy. Volumetric range fusion. SIGGRAPH 1996.
+\item Newcombe et al. KinectFusion. ISMAR 2011.
+\item Du et al. DepthLab. UIST 2020.
+\item Besl, McKay. Registration of 3-D shapes. TPAMI 1992.
+\item Chen, Medioni. Multiple range images. IVC 1992.
+\item W3C. WCAG 2.2. Recommendation, 2023.
+\item W3C. WebXR Device API. Candidate Rec.
+\end{enumerate}
+\end{multicols}
+}

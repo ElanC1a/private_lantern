@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+
+# scan directories when running the backend or live service natively (SCANS_DIR default)
+backend/data/

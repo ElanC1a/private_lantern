@@ -1,0 +1,360 @@
+/* The ways to scan as one block of type (ModeScale.jsx). Each word is an SVG 100 units wide and
+   --h units high (its cap height), drawn as wide as the block (--col) or as --words, both set by
+   the page (Scan.css).
+
+   The poster (a computer or tablet): a column, the words under each other, growing; each on a row
+   of the grid with a hairline over it, its number left and its tag right in small monospaced
+   print. As rows (data-layout="rows": a phone, lite mode): see below.
+
+   Chosen: solid ink, with a short accent rule under it (the page's only accent besides Start).
+   The others: hairline outlines over a halo of the page colour, so they read over the room; a way
+   this device cannot do is outlined in grey. */
+
+.mode-scale {
+  --stroke: 0.4; /* the outline, in the words' units (a 300px block: 1.2px) */
+  --halo: 3;
+  display: flex;
+  flex-direction: column;
+  width: var(--col, 300px);
+}
+
+.mode-scale-way {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 8px 0 30px;
+  border: 0;
+  border-radius: var(--radius-md); /* the focus ring's corners */
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* the grid's hairline over each row */
+.mode-scale-way::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-bone);
+  transform-origin: 0 50%;
+}
+
+.mode-scale-way:focus-visible {
+  outline-offset: 2px;
+}
+
+/* number and tag: monospaced small print over the word */
+.mode-scale-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--color-dim);
+  font: 500 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--color-canvas),
+    0 0 4px var(--color-canvas),
+    0 0 8px var(--color-canvas);
+}
+
+.mode-scale-way[aria-checked="true"] .mode-scale-meta {
+  color: var(--color-ink);
+}
+
+/* the recommended way: a small accent square after its tag, edged in a deeper amber: on a phone
+   it stands alone (the tag's words are hidden there), and the amber alone is 2:1 on the page,
+   the edge 3:1 or more (WCAG 1.4.11) */
+.mode-scale-way[data-recommended] .mode-scale-tag::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 1px 7px;
+  background: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent-edge);
+  vertical-align: middle;
+}
+
+/* the word: as wide as the block, or as the page says (--words, Scan.css: from the screen's
+   height, so the poster fits one screen) */
+.mode-scale-ink {
+  position: relative;
+  display: block;
+  width: var(--words, 100%);
+}
+
+/* Never a target of its own: the button's box is. Browsers hit-test SVG text by its glyphs' whole
+   cells (the font's ascent to descent), which stand well over and under the cap height the word
+   is drawn to, and overflow: visible lets them out of the row: AR's took the bottom of LIVE's
+   row and the space under its own. */
+.mode-scale-ink svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mode-scale text {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+.mode-scale-way[data-key="upload"] text {
+  font-weight: 600;
+}
+.mode-scale-way[data-key="live"] text {
+  font-weight: 750;
+}
+.mode-scale-way[data-key="xr"] text {
+  font-weight: 900;
+}
+
+.mode-scale-halo {
+  fill: var(--color-canvas);
+  stroke: var(--color-canvas);
+  stroke-width: var(--halo);
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+
+/* The outline: the stroke drawn first, twice as wide, and the letter filled with the page colour
+   over it, so only its outer half shows. A plain stroke outlines every contour of a glyph, and
+   variable fonts (Roboto on Android, Inter, Segoe UI Variable) build letters from overlapping
+   contours: the A's crossbar, the R's bowl and leg showed as lines inside the letters. Filled
+   over, the overlaps are covered and only the letter's own edge is left, in every font. */
+.mode-scale-face {
+  fill: var(--color-canvas);
+  stroke: currentColor;
+  stroke-width: calc(var(--stroke) * 2);
+  stroke-linejoin: miter;
+  paint-order: stroke;
+}
+
+.mode-scale-way[data-unavailable]:not([aria-checked="true"]) {
+  color: var(--color-dim);
+}
+
+/* The solid ink (ModeScale.jsx .mode-scale-fill): a copy of the word over its outline, shown
+   by a clip. The chosen word's is open (a little past the word: the stroke stands over its box);
+   every other word's is shut, towards the chosen one: a word above it shut from the top, a word
+   below it from the bottom. So when the choice moves down, the old word's ink drains downwards and
+   the new one's runs in from its top; moving up, the other way round (the transition, below).
+   Between "above" and "below" a shut clip stays shut (its top and bottom insets add up to the
+   whole height all the way). */
+.mode-scale-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  clip-path: inset(130% -4% -30% -4%);
+}
+
+.mode-scale-way[aria-checked="true"] ~ .mode-scale-way .mode-scale-fill {
+  clip-path: inset(-30% -4% 130% -4%);
+}
+
+.mode-scale-way[aria-checked="true"] .mode-scale-fill {
+  clip-path: inset(-30% -4% -30% -4%);
+}
+
+.mode-scale-solid {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: var(--stroke);
+  stroke-linejoin: miter;
+}
+
+/* the accent rule under the chosen word */
+.mode-scale-ink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -9px;
+  width: 40px;
+  height: 3px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.mode-scale-way[aria-checked="true"] .mode-scale-ink::after {
+  transform: none;
+}
+
+/* What the way adds: small monospaced tags on a hairline, right under the word's end (the accent
+   rule is at its start). A "+" says the way adds it to the one above, in amber; the tag itself
+   stays ink on paper, dimmer where the way is not the chosen one. */
+.mode-scale-adds {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  display: flex;
+  gap: 4px;
+}
+
+.mode-scale-add {
+  padding: 2px 8px;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-full); /* a pill, as the app's other tags */
+  background: var(--color-canvas);
+  color: var(--color-dim);
+  font: 500 10.5px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mode-scale-plus {
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
+
+.mode-scale-way[aria-checked="true"] .mode-scale-add {
+  border-color: var(--color-field-border);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode-scale-way:not([aria-checked="true"]):hover .mode-scale-face {
+    fill: color-mix(in srgb, currentColor 10%, var(--color-canvas));
+  }
+  .mode-scale-way:not([aria-checked="true"]):hover .mode-scale-meta {
+    color: var(--color-ink);
+  }
+}
+
+/* ---------- rows (a phone, lite mode: pages/Scan.jsx) ----------
+   The block as a list as wide as the screen, one way to a row between hairlines: its number at
+   the left, its word, its status and what it adds at the right. The words keep their growth (a
+   larger, heavier word for a way that gives more) but each at its own width, so the rows stay
+   low: UPLOAD 20px tall, LIVE 28px, AR 36px. The chosen way's sheet opens under its row
+   (ScanPhone.css). */
+.mode-scale[data-layout="rows"] {
+  --stroke: 0.75;
+  --halo: 0;
+  width: 100%;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-way {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr);
+  grid-template-areas:
+    "no ink tag"
+    "no ink adds";
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: start;
+  min-height: 56px;
+  padding: 12px 0 14px;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-meta {
+  display: contents;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-no {
+  grid-area: no;
+  padding-top: 2px;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-tag {
+  grid-area: tag;
+  justify-self: end;
+  text-align: right;
+  white-space: normal;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-ink {
+  grid-area: ink;
+  align-self: end;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-way[data-key="upload"] .mode-scale-ink {
+  width: 112px;
+}
+.mode-scale[data-layout="rows"] .mode-scale-way[data-key="live"] .mode-scale-ink {
+  width: 85px;
+}
+.mode-scale[data-layout="rows"] .mode-scale-way[data-key="xr"] .mode-scale-ink {
+  width: 70px;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-adds {
+  position: static;
+  grid-area: adds;
+  justify-self: end;
+  align-self: end;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-ink::after {
+  bottom: -8px;
+  width: 24px;
+}
+
+.mode-scale[data-layout="rows"] .mode-scale-meta,
+.mode-scale[data-layout="rows"] .mode-scale-no,
+.mode-scale[data-layout="rows"] .mode-scale-tag {
+  text-shadow: none;
+}
+
+/* ---------- motion (full motion, not lite; motion.css) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* A new choice: the accent rule draws in, the word fills. Quick and without overshoot. A
+     selector starting to match restarts its animation, so this plays on every change. */
+  :root:not([data-lite]) .mode-scale-way[aria-checked="true"] .mode-scale-ink::after {
+    animation: mode-scale-rule var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .mode-scale-face {
+    transition: fill var(--motion-fast) var(--ease-out);
+  }
+  /* the ink drains out of the old word and runs into the new one (see .mode-scale-fill), the new
+     one a beat later; a quick change of mind turns a running wipe round where it is */
+  :root:not([data-lite]) .mode-scale-fill {
+    transition: clip-path var(--motion-base) var(--ease-out);
+  }
+  :root:not([data-lite]) .mode-scale-way[aria-checked="true"] .mode-scale-fill {
+    transition:
+      clip-path var(--motion-slow) var(--ease-out) 60ms;
+  }
+
+  /* The page opens (once: these elements stay): each row's hairline draws from the left, then its
+     word is uncovered left to right (a clip, no movement), the small word first. The poster's
+     only: as rows (a phone) the list is simply there. */
+  :root:not([data-lite]) .mode-scale:not([data-layout="rows"]) .mode-scale-way::before {
+    animation: mode-scale-rule 500ms var(--ease-out) calc(120ms + var(--i) * 90ms) backwards;
+  }
+  :root:not([data-lite]) .mode-scale:not([data-layout="rows"]) .mode-scale-ink {
+    animation: mode-scale-wipe 560ms var(--ease-out) calc(220ms + var(--i) * 90ms) backwards;
+  }
+  :root:not([data-lite]) .mode-scale:not([data-layout="rows"]) .mode-scale-meta {
+    animation: motion-fade-in var(--motion-slow) var(--ease-out) calc(220ms + var(--i) * 90ms) backwards;
+  }
+}
+
+@keyframes mode-scale-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* the clip reaches a little past the word: its outline, halo and accent rule stand over its box */
+@keyframes mode-scale-wipe {
+  from {
+    clip-path: inset(-12px 100% -16px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -16px -12px);
+  }
+}

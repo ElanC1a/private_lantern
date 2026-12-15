@@ -1,0 +1,79 @@
+.alignment-debug .debug-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  margin: 0.75rem 0;
+}
+
+.alignment-debug .debug-toolbar label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.alignment-debug .viewer-sidebar {
+  max-height: 600px;
+  overflow: auto;
+}
+
+.alignment-debug .debug-selection {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  pointer-events: none;
+}
+
+.debug-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.debug-comparison section, .alignment-debug .viewer-sidebar {
+  padding: 1rem;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-md);
+}
+
+.debug-comparison h2, .alignment-debug .viewer-sidebar h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.debug-comparison h2 small { color: var(--color-dim); font-size: 0.8rem; font-weight: 500; }
+.debug-comparison p, .debug-legend, .debug-score-note { color: var(--color-dim); font-size: 0.88rem; }
+.debug-comparison ul { list-style: none; padding: 0; margin: 0; max-height: 10rem; overflow: auto; }
+.debug-comparison button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem;
+  border: 0;
+  border-top: 1px solid var(--color-bone);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.debug-comparison button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--color-ink); background: var(--color-parchment); }
+.debug-comparison button:hover { background: var(--color-parchment); }
+.debug-provenance { margin: 0.75rem 0; }
+.debug-provenance summary { cursor: pointer; }
+.alignment-debug .viewer-sidebar h3 { margin: 1rem 0 0.35rem; font-size: 1rem; }
+.alignment-debug .viewer-sidebar select { display: block; max-width: 100%; margin-top: 0.35rem; }
+.debug-source-list { list-style: none; padding: 0; }
+.debug-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.45rem; border: 1px solid #777; }
+.debug-swatch.before { background: #00d9ff; }
+.debug-swatch.after { background: #ff972e; }
+.debug-camera table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.88rem; }
+.debug-camera caption { text-align: left; font-weight: 600; }
+.debug-camera th, .debug-camera td { padding: 0.25rem; text-align: right; border-bottom: 1px solid var(--color-bone); }
+.debug-camera th:first-child { text-align: left; font-weight: 500; }
+.debug-camera td { font-variant-numeric: tabular-nums; }
+.debug-camera summary { cursor: pointer; }
+.debug-legend { margin-top: 1.25rem; border-top: 1px solid var(--color-bone); }
+@media (max-width: 600px) { .debug-comparison { grid-template-columns: 1fr; } }

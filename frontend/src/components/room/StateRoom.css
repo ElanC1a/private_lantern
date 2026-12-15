@@ -1,0 +1,163 @@
+/* ---------- a scan's state as a small room of points (StateRoom.jsx) ---------- */
+/* In the 404 page's style (pages/NotFound.css): ink dots on parchment. Everything starts from
+   its final, fully visible state; motion is added on top only when nobody asked for less of it
+   and the device is not in lite mode (<html data-lite>). Each animation plays once, in under
+   5 seconds. The drawing is a picture only (aria-hidden): the page says what it means in words. */
+
+.state-room {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--state-aspect);
+  border-radius: var(--radius-md);
+  background: var(--color-parchment);
+  overflow: hidden;
+}
+
+.state-room-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.st-dots {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+
+.st-solid {
+  stroke-opacity: 0.62;
+}
+
+/* processing: built, being built (half its points), still to come (a ghost) */
+.st-layer .st-dots {
+  transition: stroke-opacity var(--motion-slow, 320ms) var(--ease-out);
+}
+
+.st-built .st-dots,
+.st-forming .st-half-a {
+  stroke-opacity: 0.62;
+}
+
+.st-forming .st-half-b {
+  stroke-opacity: 0.2;
+}
+
+.st-ghost .st-dots {
+  stroke-opacity: 0.12;
+}
+
+/* failed: the half that fell apart, lighter */
+.st-heap {
+  stroke-opacity: 0.4;
+}
+
+/* incomplete: the outline of where footage is missing, in the accent's text colour */
+.st-gap {
+  fill: var(--color-accent-soft);
+  fill-opacity: 0.6;
+  stroke: var(--color-accent-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+
+/* misaligned: the other scan, in the accent's text colour */
+.st-other {
+  stroke: var(--color-accent-text);
+  stroke-opacity: 0.85;
+}
+
+/* empty: the bare room */
+.st-faint {
+  stroke-opacity: 0.16;
+}
+
+.st-bare {
+  stroke-opacity: 0.3;
+}
+
+.st-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- motion: once, on arrival ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* processing: the built layers settle into place one after another */
+  :root:not([data-lite]) .st-built,
+  :root:not([data-lite]) .st-forming {
+    animation: st-settle 700ms var(--ease-out) calc(var(--n) * 160ms) both;
+  }
+
+  /* failed: the heap slumps down after the standing half is there */
+  :root:not([data-lite]) .st-heap {
+    animation: st-slump 1400ms var(--ease-out) 300ms both;
+  }
+
+  /* incomplete: the gap's outline is traced once */
+  :root:not([data-lite]) .st-gap {
+    animation: st-trace 2400ms linear both;
+  }
+
+  /* misaligned: the newer scan slides towards the earlier one and stops short */
+  :root:not([data-lite]) .st-second {
+    animation: st-near 1800ms var(--ease-out) 200ms both;
+  }
+
+  /* empty: a scanning line crosses the room once and finds nothing */
+  :root:not([data-lite]) .st-sweep::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -100%;
+    width: 100%;
+    border-right: 1.5px solid var(--color-ink);
+    opacity: 0;
+    animation: st-sweep 1600ms var(--ease-in-out) 200ms both;
+  }
+}
+
+@keyframes st-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes st-slump {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes st-trace {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+
+@keyframes st-near {
+  from {
+    transform: translate(24px, 10px);
+  }
+}
+
+@keyframes st-sweep {
+  0% {
+    opacity: 0.45;
+    transform: translateX(0);
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}

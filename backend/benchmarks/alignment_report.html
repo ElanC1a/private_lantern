@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room alignment benchmark</title>
+<style>
+  * {box-sizing:border-box} body {margin:24px auto;max-width:1240px;padding:0 16px;color:#192838;font:15px/1.5 system-ui,sans-serif}
+  h1 {font-size:1.65rem;margin:0} h2 {font-size:1.1rem} select {padding:4px;font:inherit} label {margin-right:14px}
+  .panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px} article {min-width:0}
+  canvas {width:100%;height:auto;background:#122231;display:block} summary {cursor:pointer}
+  .key {display:inline-block;margin-right:12px} .swatch {display:inline-block;width:.7em;height:.7em;border-radius:50%}
+  table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums} th,td {padding:4px 6px;border-bottom:1px solid #d8dfe4;text-align:left}
+  .scroll {overflow:auto} @media(max-width:720px) {.panels {grid-template-columns:1fr} body {margin:12px auto}}
+</style>
+<h1>Room alignment benchmark</h1>
+<p><label>Room <select id="room"></select></label><label>View <select id="view"><option>Floor plan (X/Z)</option><option>Elevation (X/Y)</option></select></label></p>
+<p><span class="key"><i class="swatch" style="background:#50abee"></i> Before points</span>
+<span class="key"><i class="swatch" style="background:#f3ac62"></i> Aligned after points</span>
+<span class="key">□ Ground-truth bounds</span><span class="key">○ Matched prediction</span><span class="key">× False alarm</span></p>
+<p><strong>Ground truth from the scripted room layouts</strong> · <span id="truth"></span></p>
+<div class="panels"></div>
+<h2>All measured limits for this room</h2>
+<div class="scroll"><table><thead><tr><th>Limit</th><th>Matched</th><th>False alarms</th><th>Missed</th><th>Translation (cm)</th><th>Rotation (°)</th><th>Scale error (%)</th><th>Align (s)</th><th>Total (s)</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p id="method"></p>
+<template id="panel">
+  <article><label>Comparison <select></select></label><a class="open-3d" target="_blank" rel="noopener">Inspect in 3D ↗</a><p class="stats"></p><canvas width="840" height="520" aria-label="Projected scan points, expected object bounds and reported changes"></canvas>
+  <p class="missed"></p><details><summary>Detector predictions and positions (metres)</summary><ol></ol></details></article>
+</template>
+<script>
+const {report, clouds, source} = /*BENCHMARK_DATA*/;
+const room = document.querySelector("#room"), view = document.querySelector("#view");
+const panels = document.querySelector(".panels"), template = document.querySelector("#panel");
+for (const key of Object.keys(report.rooms)) room.add(new Option(key.replaceAll("-", " "), key));
+if (report.rooms["lecture-hall"]) room.value = "lecture-hall";
+for (let i = 0; i < 2; i++) panels.append(template.content.cloneNode(true));
+const articles = [...panels.children];
+const display = value => value === undefined ? "—" : value.toFixed(2);
+const label = key => key === "shipped"
+  ? (report.rooms[room.value].local_capture ? "Saved comparison" : "Shipped example") : key + " iterations";
+function draw(article, run, events) {
+  const canvas = article.querySelector("canvas"), ctx = canvas.getContext("2d");
+  const {before, after} = clouds[room.value], axis = view.selectedIndex ? 1 : 2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (run.error) return;
+  const xs = before.map(p => p[0]), ys = before.map(p => p[axis]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min((canvas.width-38)/(x1-x0 || 1), (canvas.height-38)/(y1-y0 || 1));
+  const xy = p => [canvas.width/2+(p[0]-(x0+x1)/2)*k, canvas.height/2-(p[axis]-(y0+y1)/2)*k];
+  const t = run.after_to_world;
+  const placed = after.map(p => t.slice(0,3).map(row => row[0]*p[0]+row[1]*p[1]+row[2]*p[2]+row[3]));
+  for (const [points, color] of [[before,"#50abeeaa"],[placed,"#f3ac6288"]]) {
+    ctx.fillStyle=color;
+    for (const p of points) { const [x,y]=xy(p); ctx.fillRect(x,y,2.4,2.4); }
+  }
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+  for (const e of events) for (const p of [e.previous_position,e.position].filter(Boolean)) {
+    const [x,y]=xy(p), w=e.size[0]*k, h=e.size[axis]*k;
+    ctx.strokeRect(x-w/2,y-h/2,w,h);
+  }
+  ctx.setLineDash([]); ctx.font="bold 14px system-ui";
+  run.predictions.forEach((p,i) => {
+    const [x,y]=xy(p.position), color=p.matched_object ? "#79f3c8" : "#ff8da4";
+    ctx.strokeStyle=ctx.fillStyle=color; ctx.lineWidth=2.5; ctx.beginPath();
+    if (p.previous_position) {
+      const [a,b]=xy(p.previous_position); ctx.moveTo(a,b); ctx.lineTo(x,y);
+      ctx.stroke(); ctx.strokeRect(a-3,b-3,6,6); ctx.beginPath();
+    }
+    if (p.matched_object) ctx.arc(x,y,6,0,2*Math.PI);
+    else {ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);}
+    ctx.stroke(); ctx.fillText(i+1,x+7,y-4);
+  });
+}
+function refresh() {
+  const {events,runs}=report.rooms[room.value];
+  document.querySelector("#truth").textContent=events.length
+    ? events.map(e=>e.label+" ("+e.kind+")").join(", ")
+    : "No changes. The before and after layouts are identical.";
+  for (const article of articles) {
+    const limit=article.querySelector("select").value, run=runs[limit];
+    const url = new URL("http://127.0.0.1:18301/debug/alignment");
+    url.searchParams.set("room",room.value);
+    url.searchParams.set("run",limit);
+    url.searchParams.set("source",source);
+    article.querySelector(".open-3d").href=url.href;
+    article.querySelector(".stats").textContent=run.error || (run.hits+" matched · "+run.false_alarms+" false alarms · "+run.missed.length+" missed");
+    article.querySelector(".missed").textContent=run.error ? "" : "Missed objects: "+(run.missed.join(", ") || "none");
+    const list=article.querySelector("ol"); list.replaceChildren();
+    for (const [index, p] of (run.predictions || []).entries()) {
+      const item=document.createElement("li");
+      const coords=pos=>"("+pos.map(v=>v.toFixed(2)).join(", ")+")";
+      item.textContent=p.kind+" · "+(p.matched_object || "false alarm")+" · "+(p.previous_position ? coords(p.previous_position)+" → " : "")+coords(p.position);
+      const markerLink=article.querySelector(".open-3d").cloneNode(false);
+      url.searchParams.set("marker",index+1);
+      markerLink.href=url.href;
+      markerLink.textContent="View #"+(index+1)+" in 3D";
+      item.append(" · ",markerLink);
+      list.append(item);
+    }
+    draw(article,run,events);
+  }
+  const body=document.querySelector("#metrics"); body.replaceChildren();
+  for (const key of ["shipped",...report.iterations.map(String)].filter(key=>key in runs)) {
+    const r=runs[key], row=body.insertRow();
+    const cells=r.error ? [label(key),r.error] : [label(key),r.hits,r.false_alarms,r.missed.length,display(r.translation_cm),display(r.rotation_deg),display(r.scale_error_pct),display(r.align_s),display(r.total_s)];
+    for (const value of cells) row.insertCell().textContent=value;
+  }
+}
+function setRoom() {
+  const runs=report.rooms[room.value].runs, keys=["shipped",...report.iterations.map(String)].filter(key=>key in runs);
+  articles.forEach((a,i)=>{
+    const select=a.querySelector("select"); select.replaceChildren();
+    for (const key of keys) select.add(new Option(label(key),key));
+    select.value=i ? ("100" in runs ? "100" : keys.at(-1)) : ("35" in runs ? "35" : "shipped");
+    select.onchange=refresh;
+  }); refresh();
+}
+document.querySelector("#method").textContent="Each rendered object can match one report of the same kind within "+report.margin_m+" m of its 3D bounds. Moves must match at both ends. Errors use the recorded camera path as a reference. Total time covers alignment and change detection; values are medians of "+report.repeats+" run(s). Saved comparisons have no recorded runtime.";
+room.onchange=setRoom; view.onchange=refresh; setRoom();
+</script>
+</html>

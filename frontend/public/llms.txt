@@ -1,0 +1,34 @@
+# RoomReset
+
+> RoomReset is a web app for checking a room at hand-over: scan the room with a phone before it is used and again after, and it shows what moved, what is missing and what is new. Made for event organisers, room managers and shared labs who want a quick check, not a 3D modelling tool. Built by Murat, Glib, Vincent and Robin.
+
+- Scanning is done in the browser on a phone, in one of three ways: **AR** (WebXR, Chrome on Android with Google Play Services for AR), **Live** (the camera streams to the server, which shows the growing 3D model over the camera image) or **Upload** (one video of the room per scan).
+- The server builds a 3D model (a coloured point cloud) of each scan. Two scans of the same room are lined up and compared; the result lists each change (moved, missing, new) and shows it in 3D.
+- Scans are private. There are no accounts: the list of your scans ("My scans") is kept in your browser, and a scan's page (`/scans/<id>`) opens for anyone who has its address, so those addresses are not public and must not be shared or indexed. Only the built-in example rooms below are public.
+- The app needs JavaScript and, to view a model, WebGL. The pages below are plain Markdown versions of its public content.
+
+## Docs
+
+- [About RoomReset]({{ORIGIN}}/about.md): what it is, who it is for, the three steps, and the team
+- [How it works]({{ORIGIN}}/how-it-works.md): the three ways to scan, what a video needs, what the comparison shows, the 3D viewer, and privacy
+
+## Pages
+
+- [Welcome]({{ORIGIN}}/): start page
+- [About]({{ORIGIN}}/about): the About page in the app (same content as about.md)
+- [My scans]({{ORIGIN}}/scans): your scans and comparisons (kept in this browser), then the example rooms; also where two scans are compared, and where a downloaded scan (.zip) can be uploaded again
+- [New scan]({{ORIGIN}}/scan): scan a room (AR, Live or Upload); a tool, not a page to read
+
+## Example rooms
+
+Before/after scans of four photo-like synthetic rooms that went through the real reconstruction and comparison (their change counts are real results, false detections included).
+
+- [Lecture hall HG E1]({{ORIGIN}}/scans/a1b2c3)
+- [Seminar room CAB G51]({{ORIGIN}}/scans/d4e5f6)
+- [Student lounge]({{ORIGIN}}/scans/g7h8i9)
+- [Event tent, day 2]({{ORIGIN}}/scans/p7q8r9)
+
+## Optional
+
+- [robots.txt]({{ORIGIN}}/robots.txt): what crawlers may and may not fetch
+- [Sitemap]({{ORIGIN}}/sitemap.xml): the public pages

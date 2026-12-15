@@ -1,0 +1,8 @@
+# Dependencies of the reconstruction module. Include from backend/requirements.txt with:
+#   -r reconstruction/requirements.txt
+pycolmap==4.2.1
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+scipy==1.18.1
+# The 2D detector of twin/perception.py (ONNX on the CPU).
+onnxruntime==1.32.0

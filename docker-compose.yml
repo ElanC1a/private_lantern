@@ -1,0 +1,27 @@
+# Runs the whole app locally from the production images.
+#   docker compose up --build
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      SCANS_DIR: /data/scans
+      COMPARISONS_DIR: /data/comparisons
+    volumes:
+      - scans:/data/scans
+      - comparisons:/data/comparisons
+      - models:/data/models
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  scans:
+  comparisons:
+  models:

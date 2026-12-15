@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The public pages (see robots.txt). {{ORIGIN}} is this site's address: nginx fills it in (frontend/nginx.conf). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ORIGIN}}/</loc></url>
+  <url><loc>{{ORIGIN}}/about</loc></url>
+  <url><loc>{{ORIGIN}}/scans</loc></url>
+  <url><loc>{{ORIGIN}}/scans/a1b2c3</loc></url>
+  <url><loc>{{ORIGIN}}/scans/d4e5f6</loc></url>
+  <url><loc>{{ORIGIN}}/scans/g7h8i9</loc></url>
+  <url><loc>{{ORIGIN}}/scans/p7q8r9</loc></url>
+</urlset>

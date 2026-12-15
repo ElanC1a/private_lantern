@@ -1,0 +1,15 @@
+{
+  "room": "HG E21",
+  "scans": {
+    "before": ["0123456789abcdef0123456789abcdef", "1123456789abcdef0123456789abcdef"],
+    "after": ["2123456789abcdef0123456789abcdef"]
+  },
+  "changes": [
+    {"kind": "moved", "label": "chair", "distance_m": 1.5, "note": "window row, 3rd chair from the front -> by the door; 5 tiles of 30 cm"},
+    {"kind": "rotated", "label": "chair", "degrees": 90, "note": "front row, 1st chair from the door, now facing the window"},
+    {"kind": "missing", "label": "bin", "note": "was under the whiteboard, left of the lectern"},
+    {"kind": "new", "label": "backpack", "note": "on the floor next to the 2nd desk of the back row"}
+  ],
+  "objects": {"chair": 24, "table": 12, "monitor": 1, "bin": 1, "plant": 0},
+  "notes": "AR, Pixel 7. Lights on, blinds down. 30 cm floor tiles."
+}

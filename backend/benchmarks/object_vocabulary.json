@@ -1,0 +1,50 @@
+{
+  "classes": {
+    "chair": "any single seat with a back: office, seminar or stacking chair, armchair",
+    "stool": "single seat without a back",
+    "bench": "seat for several people: a bench, a fixed row of lecture-hall seats",
+    "sofa": "upholstered seat for several people, couch",
+    "desk": "work surface for one or more people facing one way, including fixed lecture-hall desk rows",
+    "table": "free-standing table: seminar, dining, coffee, banquet or side table",
+    "counter": "fixed or heavy counter: bar, reception desk, kitchen counter",
+    "lectern": "standing desk or podium for a speaker",
+    "shelf": "open shelf or bookcase",
+    "cabinet": "closed storage: cupboard, drawer unit, filing cabinet, locker",
+    "whiteboard": "whiteboard, also mobile on a stand",
+    "blackboard": "chalk board",
+    "screen": "projection screen",
+    "projector": "projector",
+    "monitor": "computer monitor or TV",
+    "laptop": "laptop computer",
+    "bin": "waste or recycling bin",
+    "plant": "potted plant",
+    "crate": "crate, box or stack of crates or boxes",
+    "bag": "bag or backpack",
+    "lamp": "free-standing or desk lamp",
+    "bed": "bed or cot"
+  },
+  "twin_labels": {
+    "chair": "chair",
+    "bench": "bench",
+    "sofa": "sofa",
+    "table": "table",
+    "bed": "bed",
+    "plant": "plant",
+    "monitor": "monitor",
+    "laptop": "laptop",
+    "bag": "bag"
+  },
+  "demo_types": {
+    "table": "table",
+    "chair": "chair",
+    "sofa": "sofa",
+    "plant": "plant",
+    "bookcase": "shelf",
+    "cabinet": "cabinet",
+    "crate": "crate",
+    "lectern": "lectern",
+    "desk-row": "desk",
+    "seat-row": "bench",
+    "bar": "counter"
+  }
+}

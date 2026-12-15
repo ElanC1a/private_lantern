@@ -1,0 +1,29 @@
+\documentclass[border=1pt]{standalone}
+\input{diagstyle}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm, b/.style={box, text width=19mm, minimum height=8.5mm}, k/.style={key, text width=22mm, minimum height=8.5mm}]
+\node[b] (ns) at (11,-11) {\textbf{New scan}\\{\scriptsize Upload, Live, AR}};
+\node[b] (ms) at (11, 0) {\textbf{My scans}\\{\scriptsize localStorage}};
+\node[b] (vw) at (11,-22) {\textbf{3D viewer}\\{\scriptsize three.js}};
+\node[b] (api) at (47, 0) {\textbf{HTTP API}\\{\scriptsize 35 routes}};
+\node[b] (live) at (47,-11) {\textbf{Live service}\\{\scriptsize polled 1/s}};
+\node[b] (wk) at (47,-22) {\textbf{Worker}\\{\scriptsize one job at a time}};
+\node[k] (rec) at (73.5, 0) {\textbf{Reconstruction}\\{\scriptsize COLMAP or WebXR}};
+\node[k] (chg) at (73.5,-11) {\textbf{Change detection}\\{\scriptsize numpy, scipy}};
+\node[b, text width=22mm] (twin) at (73.5,-22) {\textbf{Objects}\\{\scriptsize RF-DETR on CPU}};
+\begin{scope}[on background layer]
+\node[group, fit={(ns)(vw)(11,8)}] (br) {};
+\node[group, fit={(api)(twin)(47,8)}] (be) {};
+\end{scope}
+\node[head, anchor=north west, inner sep=2.5pt] at (br.north west) {BROWSER};
+\node[head, anchor=north west, inner sep=2.5pt] at (be.north west) {ONE FASTAPI PROCESS};
+\node[box, text width=49mm] (vol) at (60.5,-37) {\textbf{/data volume}, 10\,GiB: JSON, PLY, JPEG files};
+\draw[arr] (be.south -| vol.north) -- (vol.north);
+\draw[arr] (ms.east) -- node[note, above]{compare, zip} (api.west);
+\draw[arr] (ns.east) -- node[note, below, pos=0.5]{live} (live.west);
+\draw[arr] (ns.east) -- node[note, above, sloped, pos=0.45]{frames} (api.south west);
+\draw[arr] (wk.west) -- node[note, above]{model} (vw.east);
+\draw[arr, muted] (wk.east) -- (twin.west);
+\node[note, text width=30mm, align=left, anchor=west] at ($(br.west |- vol)$) {nginx static build\\ingress $\le$\,8\,MiB per request\\GitLab CI $\rightarrow$ Helm, K8s};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,30 @@
+% Shared look of the diagrams (report and poster). Colours follow the app: ink, paper, one amber accent,
+% Okabe-Ito blue/vermillion/orange for new/missing/moved.
+\usepackage[T1]{fontenc}
+\usepackage[scaled=.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[none]{hyphenat}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.misc}
+\definecolor{ink}{HTML}{1F1F1E}
+\definecolor{muted}{HTML}{6B6B66}
+\definecolor{rule}{HTML}{C9C8C1}
+\definecolor{paper}{HTML}{F4F3EF}
+\definecolor{amber}{HTML}{E6A000}
+\definecolor{amberbg}{HTML}{FDF3DC}
+\definecolor{okblue}{HTML}{0072B2}
+\definecolor{oksky}{HTML}{56B4E9}
+\definecolor{okverm}{HTML}{D55E00}
+\definecolor{okorange}{HTML}{E69F00}
+\definecolor{okpink}{HTML}{CC79A7}
+\tikzset{
+  every node/.style={font=\footnotesize, text=ink},
+  box/.style={draw=rule, fill=white, rounded corners=2pt, line width=0.5pt, align=center, inner sep=3pt, minimum height=6mm},
+  key/.style={box, draw=amber, fill=amberbg, line width=0.7pt},
+  group/.style={draw=rule, fill=paper, rounded corners=3pt, line width=0.5pt, inner sep=4pt},
+  note/.style={font=\scriptsize, text=muted, align=center},
+  head/.style={font=\scriptsize\bfseries, text=muted},
+  arr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, draw=ink, line width=0.6pt},
+  darr/.style={arr, dashed},
+}

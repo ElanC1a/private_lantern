@@ -1,0 +1,13 @@
+import { launch, context, OUT } from "./lib.mjs";
+const b = await launch();
+const { ctx, page } = await context(b, { viewport: { width: 1440, height: 1500 } });
+await page.goto("http://127.0.0.1:5211/debug/alignment");
+await page.waitForTimeout(5000);
+await page.getByText("#2 · moved").first().click();
+await page.waitForTimeout(4000);
+const canvas = await page.locator("canvas").first().boundingBox();
+const top = (await page.getByText("Ground truth", { exact: false }).first().boundingBox()).y - 70;
+await page.screenshot({ path: `${OUT}/raw/debug-full.png`, fullPage: true });
+await page.screenshot({ path: `${OUT}/raw/debug.png`, clip: { x: canvas.x - 4, y: canvas.y - 4, width: 1240 - canvas.x + 4 + 0, height: canvas.height + 8 } });
+console.log(JSON.stringify(canvas), top);
+await b.close();

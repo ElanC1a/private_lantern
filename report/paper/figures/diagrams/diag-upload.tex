@@ -1,0 +1,15 @@
+\documentclass[border=1pt]{standalone}
+\input{diagstyle}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm, c/.style={box, minimum height=11mm, font=\scriptsize, inner sep=1.5pt}]
+\node[c, text width=12mm] (z) at (6,0) {\textbf{scan.zip}\\or video};
+\foreach \i in {0,...,3} \node[box, minimum width=3.6mm, minimum height=7mm, fill=amberbg, draw=amber, inner sep=0] (p\i) at (18+\i*4.6,0) {};
+\node[c, text width=19mm] (w) at (48,0) {\textbf{write part}\\checks limits as\\bytes arrive};
+\node[c, text width=19mm] (v) at (76,0) {\textbf{validate}, unpack\\to a temp dir,\\rename, new id};
+\draw[arr] (z) -- (p0); \draw[arr] (p3) -- (w); \draw[arr] (w) -- node[note, above]{finish} (v);
+\node[note, anchor=north] at (24.9,-4.5) {8\,MiB parts};
+\node[note, anchor=north, align=center] at (24.9,-7.3) {PUT ?offset=, 3 tries};
+\node[note, text width=86mm, align=left, anchor=north west] at (0,-12) {%
+\textbf{Refused with a stable code:} gap 409; part $>$\,16\,MiB 413; under 512\,MiB free 507; 5th parallel import 429; not a zip, encrypted, other compression; $>$\,11{,}000 files; packing ratio $>$\,200 (zip bomb); $>$\,2\,GiB unpacked; absolute, \texttt{..}, symlink or odd paths (traversal); manifest, JSON schemas, JPEG/PNG signatures. Only an allowlist is unpacked (no COLMAP caches).};
+\end{tikzpicture}
+\end{document}

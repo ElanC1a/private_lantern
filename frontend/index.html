@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>RoomReset</title>
+    <!-- What search results and link previews (chat apps, social media) show for this site.
+         Every page sets its own title, description, canonical link and (for private pages such as
+         a scan's) robots "noindex" when it opens (src/utils/page.js); this is what the site says
+         before that, and what link previews show, as they do not run JavaScript. -->
+    <meta name="description" content="Scan a room with your phone before and after it is used, and see what moved, what is missing and what is new." />
+    <meta name="application-name" content="RoomReset" />
+    <!-- The colour of the phone's status bar / browser bar: one per system setting. The script
+         below and the header's light/dark button (utils/theme.js) set both to the chosen theme. -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RoomReset" />
+    <meta property="og:title" content="RoomReset" />
+    <meta property="og:description" content="Scan a room before. Scan it after. See what moved, what is missing and what is new." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="RoomReset" />
+    <meta name="twitter:description" content="Scan a room before. Scan it after. See what moved, what is missing and what is new." />
+    <!-- The tab icon: two outlined R (Room, Reset) and a return arrow, drawn as paths (no font).
+         The SVG picks its colours from the browser's own light/dark setting, not the page's light/dark
+         button: it sits in the browser's tab strip, which follows the system. Browsers that take no
+         SVG icon use the PNG; iOS home screens use the apple-touch-icon. The SVG comes last: Firefox
+         takes the last icon it can use, and the PNG's sizes keep Chrome from preferring it. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // English or German, before the page is drawn: your choice from the header's EN / DE
+      // (src/i18n), else the browser's language. <html lang> is what screen readers and the
+      // page's code (src/i18n/index.js) go by.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("roomreset.language");
+        } catch (e) {
+          // storage blocked: follow the browser's language
+        }
+        var lang = saved === "en" || saved === "de" ? saved : String(navigator.language || "").toLowerCase().indexOf("de") === 0 ? "de" : "en";
+        document.documentElement.lang = lang;
+      })();
+    </script>
+    <script>
+      // Pick light or dark before the page is drawn, so it never flashes white in dark mode.
+      // Your choice from the header button wins; otherwise follow the phone/computer setting.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("roomreset.theme");
+        } catch (e) {
+          // storage blocked (private mode, cookies off): follow the system setting
+        }
+        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+          meta.content = dark ? "#000000" : "#ffffff";
+        });
+      })();
+    </script>
+    <script>
+      // Lite mode: <html data-lite="why"> on devices that would rather not draw frosted glass (the
+      // page blurred under the header and behind dialogs, redrawn on every scrolled frame). The CSS
+      // then uses solid colours instead (index.css). Set here, before the page is drawn, so it never
+      // changes on screen. Only cheap signals the browser gives at once:
+      //   - you asked for it: ?lite=1 (or ?lite=0 to turn it off) in any address, remembered
+      //   - Save-Data: the browser's "use less data" setting (navigator.connection.saveData)
+      //   - little memory: navigator.deviceMemory (Chrome only; rounded down, 0.25 to 8 GB) of 2 GB
+      //     or less, or 4 GB with 4 or fewer cores (navigator.hardwareConcurrency): low-end Android.
+      //     Cores alone are not asked: browsers may cap the number for privacy, and it says little
+      //     about the graphics chip that does the blurring (Safari and Firefox give no memory).
+      //   - no backdrop-filter at all (the CSS falls back by itself; set for the record)
+      // Less transparency asked for (a system setting) is a media query, followed by the CSS itself.
+      // Any error leaves the glass on: it is the look the page is designed with.
+      (function () {
+        var why = "";
+        try {
+          var asked = /[?&]lite=([01])(&|$)/.exec(location.search);
+          var saved = null;
+          try {
+            if (asked) localStorage.setItem("roomreset.lite", asked[1] === "1" ? "on" : "off");
+            saved = localStorage.getItem("roomreset.lite");
+          } catch (e) {
+            saved = asked ? (asked[1] === "1" ? "on" : "off") : null; // storage blocked: this page only
+          }
+          var memory = navigator.deviceMemory;
+          var cores = navigator.hardwareConcurrency;
+          var blur =
+            window.CSS && CSS.supports && (CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"));
+          if (saved === "on") why = "asked";
+          else if (saved === "off") why = "";
+          else if (!blur) why = "no-blur";
+          else if (navigator.connection && navigator.connection.saveData) why = "save-data";
+          else if (memory && (memory <= 2 || (memory <= 4 && cores && cores <= 4))) why = "low-memory";
+        } catch (e) {
+          why = "";
+        }
+        if (why) document.documentElement.setAttribute("data-lite", why);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Shown only when JavaScript is off or blocked; the app itself cannot start then. -->
+    <noscript>
+      <p style="max-width: 32rem; margin: 20vh auto; padding: 0 24px; font-family: system-ui, sans-serif; line-height: 1.5">
+        <strong>RoomReset needs JavaScript.</strong> It compares two 3D scans of a room in your browser. Turn JavaScript on, or open
+        this page in a current browser. <a href="/about.md">What RoomReset is</a>.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+# RoomReset. {{ORIGIN}} below is this site's address: nginx fills it in (frontend/nginx.conf).
+#
+# Public: the welcome page, About, My scans (in a new browser: the example rooms) and the four
+# example rooms. A scan's own page is not: its address (/scans/<id>) is all it takes to open the
+# scan, so those addresses must never be crawled or listed. Its page also says "noindex", and nginx
+# sends X-Robots-Tag: noindex for it. The example rooms are the exception (src/mocks/scans.js).
+# Rules with "$" (end of the address) are understood by Google and Bing; a crawler that does not
+# know "$" skips those rules, which only ever keeps more out.
+
+User-agent: *
+Allow: /scans/a1b2c3$
+Allow: /scans/d4e5f6$
+Allow: /scans/g7h8i9$
+Allow: /scans/p7q8r9$
+Disallow: /scans/
+# Scanning (camera, AR, upload): a tool, nothing to read. /scan, but not /scans.
+Disallow: /scan$
+Disallow: /scan?
+Disallow: /xr
+Disallow: /live
+Disallow: /upload
+# The API is on its own host (be.<this host>); nothing under /api/ here is a page.
+Disallow: /api/
+Disallow: /debug/
+
+Sitemap: {{ORIGIN}}/sitemap.xml

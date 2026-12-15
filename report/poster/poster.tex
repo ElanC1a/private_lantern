@@ -1,0 +1,274 @@
+% ====================== THE SETTING FILE ===========================
+% RoomReset poster. Setting file of the official ETH "Scientific poster" template (version 2021, ETH
+% corporate identity), variant Poster-portrait-white: logo and organisational unit on top, white page, the title in a
+% coloured box, numbered section headings in the title colour, sections in a faint tint of that colour
+% (the key sections) or in very light grey, a references box.
+% Changes against the template, all inside its conventions: [final] instead of [posterdraft] (real A0),
+% utf8 instead of latin1 and English instead of ngerman hyphenation (the text is English), a few more
+% packages (enumitem, booktabs, tabularx, qrcode), eleven sections instead of five, manual references
+% (the template's \bibliotext route) instead of BibTeX, and \typeout lines that report each column's
+% height to the log (POSTERCOL) so the two columns can be balanced. Text lives in poster_content.tex.
+% Compile with pdfLaTeX from poster/ (figures come from ../paper/figures/).
+
+\documentclass[portrait,a0,final]{a0poster} %%% "final" = A0; "posterdraft" for an A4 proof print
+
+%\usepackage{showframe}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{epsf,pstricks}
+\usepackage{amsmath,amsfonts,amssymb,amsxtra}
+%%%
+\usepackage{caption}
+%%%
+\usepackage{graphicx}
+\usepackage{xcolor}            % color package
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multicol}
+\usepackage{qrcode}            % QR code to the deployed app, drawn by LaTeX itself
+\graphicspath{{../paper/figures/}{paper/figures/}{figures/}}
+
+%%%% page margins, don't change
+\usepackage[includeheadfoot,
+            top= 2.2cm, bottom=2cm,
+            left=2.2cm, right=4cm,
+            headsep=0mm, footskip=1mm]{geometry}% set page layout parameters
+
+%%% ETH Textstyle
+\usepackage{lmodern}        % latin modern font
+\usepackage[scaled=.95]{helvet}% helvetica as the origin of arial
+\usepackage[helvet]{sfmath}    % for the mathematical enviroments
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}         % for character protrusion and font expansion
+
+
+\usepackage{tikz}              % sophisticated graphics package
+\usetikzlibrary{shapes.geometric, arrows,positioning,shapes,calc,arrows} % LATEX and plain TEX when using TikZ
+
+% ====  new colors  ===========================================================
+\definecolor{ETH1}{RGB}{31,64,122}      % ETH1 -> ETHZ Administration, external
+\definecolor{ETH2}{RGB}{72,90,44}       % ETH2  -> ETHZ Administration, internal
+\definecolor{ETH3}{RGB}{18,105,176}     % ETH3 -> blue
+\definecolor{ETH4}{RGB}{114,121,28}     % ETH4 -> forest green
+\definecolor{ETH5}{RGB}{145,5,106}      % ETH5  -> purple for whole page !!
+\definecolor{ETH6}{RGB}{111,111,100}    % ETH6  -> dark gray
+\definecolor{ETH7}{RGB}{168,50,45}      % ETH7  -> dark red
+\definecolor{ETH8}{RGB}{0,122,150}      % ETH8  -> blue for title bar and white background !!
+\definecolor{ETH9}{RGB}{149,96,19}      % ETH9   -> ochre, brownish
+
+\definecolor{lightblue}{rgb}{0.68, 0.85, 0.9} %         -> light blue for small frames on a white background poster!!
+\definecolor{verylightblue}{rgb}{0.77, 0.85, 0.92} % -> verylight blue for small frames on a white background poster!!
+
+\definecolor{verylightgray}{rgb}{0.94, 0.94, 0.94}%  -> very light gray for small frames on a white background poster!!
+%==========================================================================
+
+
+\usepackage[framemethod=TikZ]{mdframed} % for different background colors of  small sub-frames in a colored page
+%
+ \mdfdefinestyle{smallframe-title}{% the background color of the title box
+   linecolor=\linecolor,
+    roundcorner=0pt,
+    innertopmargin=50pt,
+   innerbottommargin=30pt,
+    innerrightmargin=30pt,
+    innerleftmargin=30pt,
+    backgroundcolor=\backgroundcolortitle}
+
+\mdfdefinestyle{smallframe-color}{% the background color of the key boxes (template: introduction, conclusion)
+   linecolor=\linecolor,
+    roundcorner=0pt,
+    innertopmargin=18pt,
+   innerbottommargin=18pt,
+    innerrightmargin=28pt,
+    innerleftmargin=28pt,
+    backgroundcolor=\backgroundcolorcolor}
+
+    \mdfdefinestyle{smallframe-white}{% the background color for the rest of the text boxes
+   linecolor=\linecolor,
+    roundcorner=0pt,
+    innertopmargin=18pt,
+   innerbottommargin=18pt,
+    innerrightmargin=28pt,
+    innerleftmargin=28pt,
+    backgroundcolor=\backgroundcolorwhite}
+
+%%% footnote without numbering, for partners/sponsors
+\newcommand\blfootnote[1]{%
+  \begingroup
+  \renewcommand\thefootnote{}\footnote{#1}%
+  \addtocounter{footnote}{-1}%
+  \endgroup
+}
+
+% ==== helpers used by poster_content.tex ==========
+% Open points for the team: red, bold, easy to find (search for "TODO").
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+% Find a figure in ../paper/figures/ (or paper/figures/ when compiled from the project root).
+\newcommand{\shotfile}{}
+\newcommand{\findshot}[1]{\def\shotfile{}%
+  \IfFileExists{../paper/figures/#1}{\def\shotfile{../paper/figures/#1}}{%
+  \IfFileExists{paper/figures/#1}{\def\shotfile{paper/figures/#1}}{%
+  \IfFileExists{figures/#1}{\def\shotfile{figures/#1}}{}}}}
+% A figure that still compiles when the file is not there yet: a labelled red placeholder box.
+% \pshot{file}{width}{placeholder height}{what to put there}
+\newcommand{\placeholdersize}{\normalsize}
+\newcommand{\pshot}[4]{\findshot{#1}%
+  \ifx\shotfile\empty
+    \fcolorbox{red}{red!4}{\parbox[b][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule}{\centering\placeholdersize
+      \textcolor{red}{\textbf{PLACEHOLDER}}\\[8pt]{\texttt{\detokenize{#1}}}\\[8pt]#4}}%
+  \else
+    \includegraphics[width=#2]{\shotfile}%
+  \fi}
+% a screenshot of a given height
+\newcommand{\hshot}[2]{\findshot{#1}\ifx\shotfile\empty\fbox{missing #1}\else\includegraphics[height=#2]{\shotfile}\fi}
+% a centred figure of a share of the line width
+\newcommand{\cfig}[2][1]{\par{\centering\includegraphics[width=#1\linewidth]{#2}\par}}
+% a caption, as in the template ("Figure n: ..." in \small)
+\newcounter{posterfig}
+\newcommand{\figcap}[1]{\par\vspace{6pt}\refstepcounter{posterfig}{\small Figure \theposterfig: #1}\par\vspace{4pt}}
+\setlist{leftmargin=1.1em, itemsep=4pt, topsep=4pt, parsep=0pt}
+% diagrams drawn at real size on the poster (labels in \small = 20.7 pt)
+\usetikzlibrary{arrows.meta}
+\tikzset{
+  pbox/.style={draw=black!35, fill=white, line width=1.4pt, rounded corners=6pt, align=center, font=\small,
+    inner sep=6pt, text width=#1, minimum height=24mm},
+  pbox/.default=40mm,
+  pkey/.style={pbox=#1, draw=\keydraw, fill=\keyfill, line width=2pt},
+  pkey/.default=40mm,
+  pend/.style={pbox=#1, draw=black!85, fill=black!85, text=white},
+  pend/.default=40mm,
+  parr/.style={-{Latex[length=5mm,width=4mm]}, line width=2.5pt, black!70},
+}
+% a left-to-right chain of boxes: \pchain{gap}{node list as "style/text, ..."} is spelled out per figure instead
+
+
+% ==== definition of textboxes ==========
+\def\exMinipage{787mm}
+\def\exHalfMinipage{393mm}
+\def\exThirdMinipage{250mm}
+\def\exFourthMinipage{187.5mm}
+\def\exFifthMinipage{150mm}
+
+\def\exSubHalfMinipage{385mm}
+\def\secgap{14pt}  % template: 40pt between sections
+
+% one numbered section, written out as in the template:
+% \LARGE white bold heading, then a white box of \exSubHalfMinipage
+\newsavebox{\secbox}
+% one numbered section as in the template: heading in the title colour, then a box
+% \postersection[color|white]{heading}{content}: "color" = faint tint (key sections), "white" = light grey
+\newcommand{\postersection}[3][white]{%
+\sbox{\secbox}{\begin{minipage}[t]{\exHalfMinipage}
+\LARGE{\textcolor{\headingcolor}{\bf #2}}\\[-10pt]
+\begin{minipage}[t]{\exSubHalfMinipage}
+\begin{mdframed}[style=smallframe-#1]
+#3
+\end{mdframed}
+\end{minipage}
+\end{minipage}}\typeout{POSTERSEC #2: \the\dimexpr\ht\secbox+\dp\secbox\relax}\usebox{\secbox}}
+
+%==================================================================================
+
+% 					NOW IT'S YOUR TURN !
+
+%===================================================================================
+\begin{document}
+
+\input{poster_content} % the file with all the text, figures and tables
+
+
+{\phantom{\begin{tikzpicture}%%% space between logo and page top
+\includegraphics[scale=1]{eth_logo_kurz_pos_13.pdf}
+\end{tikzpicture}
+}
+%%% ETH-logo and your Department unit, if necessary
+\begin{tikzpicture}
+\includegraphics[width=16.666cm]{eth_logo_kurz_pos_13.pdf}
+\end{tikzpicture} \hspace{64.2cm}
+\begin{minipage}[b]{\exFifthMinipage}
+\department
+\end{minipage}
+\\[16pt]
+{\phantom{\begin{tikzpicture}%%% space between logo and upper poster border
+\includegraphics[scale=2]{eth_logo_kurz_pos_13.pdf}
+\end{tikzpicture}
+}
+
+% the two columns are set first so their heights can be reported (POSTERCOL in the log)
+\newsavebox{\leftside}\newsavebox{\rightside}
+\sbox{\leftside}{%
+\begin{minipage}[t]{\exHalfMinipage}
+%=========================================================  LEFT SIDE of poster
+\postersection[color]{1 \ Problem and product}{\introtext}
+\\[\secgap]
+\postersection{2 \ Inclusive, cross-device interface}{\interfacetext}
+\\[\secgap]
+\postersection{3 \ Three staged scan modes and guidance}{\modestext}
+\\[\secgap]
+\postersection{4 \ Reconstruction and its optimisations}{\recontext}
+\end{minipage}}%%% end of left side
+\sbox{\rightside}{%
+\begin{minipage}[t]{\exHalfMinipage}
+%===========================================================  RIGHT SIDE of poster
+\postersection{5 \ API: security and safe transfer}{\apitext}
+\\[\secgap]
+\postersection{6 \ Change detection}{\changestext}
+\\[\secgap]
+\postersection{7 \ Benchmarks and debugger}{\benchtext}
+\\[\secgap]
+\postersection[color]{8 \ Results, specification, next steps}{\resultstext}
+\\[\secgap]
+\begin{minipage}[t]{\exHalfMinipage}%%% REFERENCES
+\Large{\textcolor{\headingcolor}{\bf References}}\\[-10pt]
+\begin{minipage}[t]{\exSubHalfMinipage}
+\begin{mdframed}[style=smallframe-white]
+{\normalsize \black
+%%% the manual references (template option 2)
+\bibliotext
+}
+\end{mdframed}
+\end{minipage}
+\end{minipage}%%% end References
+\end{minipage}}%%% end of right side
+\typeout{POSTERCOL left \the\dimexpr\ht\leftside+\dp\leftside\relax}
+\typeout{POSTERCOL right \the\dimexpr\ht\rightside+\dp\rightside\relax}
+
+\newsavebox{\frameBox}
+\sbox{\frameBox}{\colorbox{\postercolor}%%%  the background color for the main frame
+%%
+{
+\begin{minipage}[t]{\exMinipage}%%% the main frame
+ \vspace{-0.2cm}
+ \hspace{-0.7cm}
+%TITLE ETC.
+\begin{minipage}[t]{\exMinipage}
+\begin{mdframed}[style=smallframe-title]
+\title
+\\
+\authors
+\\%
+\affiliations
+\end{mdframed}
+\end{minipage}
+\\[25pt]
+
+\hspace{-0.6cm}
+\usebox{\leftside}%
+\hspace{0.7cm}
+\usebox{\rightside}\\[15pt]
+%=======================================
+\end{minipage}%%% end of main frame
+}}
+\typeout{POSTERFRAME \the\dimexpr\ht\frameBox+\dp\frameBox\relax}
+\usebox{\frameBox}
+\\[10pt]
+%\hspace{1.25cm}
+\begin{minipage}[l]{\exMinipage}
+{
+\partner
+}
+\end{minipage}
+\end{document}
